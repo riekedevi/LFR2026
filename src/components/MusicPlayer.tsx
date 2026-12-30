@@ -161,13 +161,13 @@ export function MusicPlayer({ tracks }: MusicPlayerProps) {
         }}
       />
 
-      <div className="bg-[#FFF7F9] border border-[#F2C9D6] rounded-[2px] p-5 sm:p-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4 pb-3 border-b border-[#F2C9D6]/70">
+      <div className="bg-[#FFFFFF] border border-[#FFADC9] rounded-[2px] p-5 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4 pb-3 border-b border-[#FFADC9]/70">
           <div>
-            <h3 className="font-serif text-xl sm:text-2xl text-[#4A2230]">
+            <h3 className="font-serif text-xl sm:text-2xl text-[#4A0D25]">
               A Little Soundtrack for You
             </h3>
-            <p className="text-xs text-[#9E6678] mt-0.5">
+            <p className="text-xs text-[#AD3865] mt-0.5">
               Choose a song to accompany your letter.
             </p>
           </div>
@@ -175,7 +175,7 @@ export function MusicPlayer({ tracks }: MusicPlayerProps) {
             <button
               type="button"
               onClick={() => setShowList((v) => !v)}
-              className="flex items-center gap-1 text-xs text-[#7E4A5B] hover:text-[#4A2230] transition-colors whitespace-nowrap shrink-0"
+              className="flex items-center gap-1 text-xs text-[#872249] hover:text-[#4A0D25] transition-colors whitespace-nowrap shrink-0"
             >
               <span>{tracks.length} tracks</span>
               {showList ? (
@@ -189,7 +189,7 @@ export function MusicPlayer({ tracks }: MusicPlayerProps) {
 
         <div className="flex items-center gap-4 sm:gap-5">
           {/* Album Artwork */}
-          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-[2px] overflow-hidden shrink-0 border border-[#F2C9D6] bg-[#FCE4EC]">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-[2px] overflow-hidden shrink-0 border border-[#FFADC9] bg-[#FFD4E5]">
             <img
               src={safeCoverUrl}
               alt={`Cover artwork for ${activeTrack.title}`}
@@ -203,10 +203,10 @@ export function MusicPlayer({ tracks }: MusicPlayerProps) {
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-serif text-lg font-medium text-[#4A2230] truncate leading-tight">
+                <p className="font-serif text-lg font-medium text-[#4A0D25] truncate leading-tight">
                   {activeTrack.title}
                 </p>
-                <p className="text-xs text-[#9E6678] truncate mt-0.5">
+                <p className="text-xs text-[#AD3865] truncate mt-0.5">
                   {activeTrack.artist}
                 </p>
               </div>
@@ -218,7 +218,7 @@ export function MusicPlayer({ tracks }: MusicPlayerProps) {
                     type="button"
                     aria-label="Previous track"
                     onClick={handlePrev}
-                    className="p-2 text-[#7E4A5B] hover:text-[#4A2230] transition-colors"
+                    className="p-2 text-[#872249] hover:text-[#4A0D25] transition-colors"
                   >
                     <SkipBack className="w-4 h-4" />
                   </button>
@@ -228,7 +228,7 @@ export function MusicPlayer({ tracks }: MusicPlayerProps) {
                   type="button"
                   aria-label={isPlaying ? 'Pause music' : 'Play music'}
                   onClick={handleTogglePlay}
-                  className="w-10 h-10 rounded-full bg-[#C95B7E] text-white flex items-center justify-center hover:bg-[#AE4768] transition-colors shrink-0"
+                  className="w-10 h-10 rounded-full bg-[#F51B6E] text-white flex items-center justify-center hover:bg-[#D1125C] transition-colors shrink-0"
                 >
                   {isLoading ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -244,7 +244,7 @@ export function MusicPlayer({ tracks }: MusicPlayerProps) {
                     type="button"
                     aria-label="Next track"
                     onClick={handleNext}
-                    className="p-2 text-[#7E4A5B] hover:text-[#4A2230] transition-colors"
+                    className="p-2 text-[#872249] hover:text-[#4A0D25] transition-colors"
                   >
                     <SkipForward className="w-4 h-4" />
                   </button>
@@ -254,7 +254,7 @@ export function MusicPlayer({ tracks }: MusicPlayerProps) {
 
             {/* Seekbar & volume */}
             <div className="mt-3 flex items-center gap-3">
-              <span className="text-[11px] text-[#9E6678] tabular-nums w-9 shrink-0">
+              <span className="text-[11px] text-[#AD3865] tabular-nums w-9 shrink-0">
                 {formatTime(currentTime)}
               </span>
               <input
@@ -267,16 +267,16 @@ export function MusicPlayer({ tracks }: MusicPlayerProps) {
                 onChange={handleSeek}
                 className="stationery-range flex-1 min-w-0"
               />
-              <span className="text-[11px] text-[#9E6678] tabular-nums w-9 text-right shrink-0">
+              <span className="text-[11px] text-[#AD3865] tabular-nums w-9 text-right shrink-0">
                 {formatTime(duration || activeTrack.durationSec)}
               </span>
 
-              <div className="hidden sm:flex items-center gap-1.5 pl-2 border-l border-[#F2C9D6]">
+              <div className="hidden sm:flex items-center gap-1.5 pl-2 border-l border-[#FFADC9]">
                 <button
                   type="button"
                   aria-label={muted ? 'Unmute' : 'Mute'}
                   onClick={() => setMuted((m) => !m)}
-                  className="p-1 text-[#7E4A5B] hover:text-[#4A2230] transition-colors"
+                  className="p-1 text-[#872249] hover:text-[#4A0D25] transition-colors"
                 >
                   {muted || volume === 0 ? (
                     <VolumeX className="w-3.5 h-3.5" />
@@ -303,12 +303,12 @@ export function MusicPlayer({ tracks }: MusicPlayerProps) {
         </div>
 
         {errorMsg ? (
-          <p className="mt-3 text-xs text-[#A83254]">{errorMsg}</p>
+          <p className="mt-3 text-xs text-[#C40E4D]">{errorMsg}</p>
         ) : null}
 
         {/* Track selector dropdown */}
         {tracks.length > 1 && showList ? (
-          <div className="mt-4 pt-3 border-t border-[#F2C9D6] space-y-1">
+          <div className="mt-4 pt-3 border-t border-[#FFADC9] space-y-1">
             {tracks.map((track, idx) => {
               const selected = idx === currentIndex;
               return (
@@ -318,17 +318,17 @@ export function MusicPlayer({ tracks }: MusicPlayerProps) {
                   onClick={() => handleSelectTrack(idx)}
                   className={`w-full flex items-center justify-between gap-3 px-3 py-2 text-left rounded-[2px] transition-colors ${
                     selected
-                      ? 'bg-[#FCE4EC] text-[#4A2230]'
-                      : 'text-[#7E4A5B] hover:bg-[#FDF2F4] hover:text-[#4A2230]'
+                      ? 'bg-[#FFD4E5] text-[#4A0D25]'
+                      : 'text-[#872249] hover:bg-[#FFE8F1] hover:text-[#4A0D25]'
                   }`}
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">
                       {idx + 1}. {track.title}
                     </p>
-                    <p className="text-xs text-[#9E6678] truncate">{track.artist}</p>
+                    <p className="text-xs text-[#AD3865] truncate">{track.artist}</p>
                   </div>
-                  <span className="text-xs tabular-nums text-[#9E6678] shrink-0">
+                  <span className="text-xs tabular-nums text-[#AD3865] shrink-0">
                     {selected && isPlaying ? 'Playing' : formatTime(track.durationSec)}
                   </span>
                 </button>

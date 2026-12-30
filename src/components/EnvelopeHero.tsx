@@ -43,19 +43,19 @@ export function EnvelopeHero({
           referrerPolicy="no-referrer"
           className="w-full h-full object-cover opacity-[0.18] saturate-[1.05]"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#FCE4EC]/85 via-[#FDF2F4]/80 to-[#FDF2F4]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#FFD4E5]/85 via-[#FFE8F1]/80 to-[#FFE8F1]" />
       </div>
 
       <div className="relative z-10 w-full max-w-2xl mx-auto text-center">
-        <p className="text-[11px] sm:text-xs uppercase tracking-[0.24em] text-[#9E6678] mb-4">
+        <p className="text-[11px] sm:text-xs uppercase tracking-[0.24em] text-[#AD3865] mb-4">
           Dear 2026 by Rieke
         </p>
 
-        <h1 className="font-serif text-[clamp(2.25rem,5vw,3.85rem)] font-medium leading-[1.08] tracking-[-0.01em] text-[#4A2230] mb-4 [text-wrap:balance]">
+        <h1 className="font-serif text-[clamp(2.25rem,5vw,3.85rem)] font-medium leading-[1.08] tracking-[-0.01em] text-[#4A0D25] mb-4 [text-wrap:balance]">
           {title}
         </h1>
 
-        <p className="font-serif italic text-lg sm:text-xl text-[#7E4A5B] mb-12 sm:mb-14">
+        <p className="font-serif italic text-lg sm:text-xl text-[#872249] mb-12 sm:mb-14">
           {subtitle}
         </p>
 
@@ -72,26 +72,26 @@ export function EnvelopeHero({
                 handleTrigger();
               }
             }}
-            className="group relative aspect-[16/10] w-full rounded-[2px] cursor-pointer select-none shadow-[0_24px_55px_-22px_rgba(130,52,78,0.22),0_4px_12px_rgba(130,52,78,0.06)] transition-transform duration-500 ease-out hover:-translate-y-1"
+            className="group relative aspect-[16/10] w-full rounded-[2px] cursor-pointer select-none shadow-[0_24px_55px_-22px_rgba(245,27,110,0.22),0_4px_12px_rgba(245,27,110,0.06)] transition-transform duration-500 ease-out hover:-translate-y-1"
           >
             {/* Envelope interior back */}
-            <div className="absolute inset-0 bg-[#F2C4D2] rounded-[2px] overflow-hidden border border-[#E8B2C2]">
-              <div className="absolute inset-0 bg-gradient-to-b from-[#E9B3C4] to-[#F6CFD9]" />
+            <div className="absolute inset-0 bg-[#D81661] rounded-[2px] overflow-hidden border border-[#C41257]">
+              <div className="absolute inset-0 bg-gradient-to-b from-[#C41257] to-[#FF3888]" />
             </div>
 
             {/* Inner paper letter preview sliding upward when opened */}
             <div
-              className={`envelope-letter-sheet absolute left-[6%] right-[6%] top-[10%] bottom-[8%] bg-[#FFF7F9] border border-[#F0C6D3] shadow-sm px-6 py-5 flex flex-col items-center justify-between text-center rounded-[1px] ${
+              className={`envelope-letter-sheet absolute left-[6%] right-[6%] top-[10%] bottom-[8%] bg-[#FFFFFF] border border-[#FFA6C5] shadow-sm px-6 py-5 flex flex-col items-center justify-between text-center rounded-[1px] ${
                 opening ? 'envelope-letter-sheet-open z-20' : 'opacity-90 z-10'
               }`}
             >
-              <span className="text-[10px] uppercase tracking-[0.22em] text-[#C95B7E]">
+              <span className="text-[10px] uppercase tracking-[0.22em] text-[#F51B6E]">
                 A Personal Letter
               </span>
-              <p className="font-serif italic text-lg sm:text-xl text-[#4A2230]">
+              <p className="font-serif italic text-lg sm:text-xl text-[#4A0D25]">
                 Dear {recipientName},
               </p>
-              <div className="w-16 h-px bg-[#EAB8C7]" />
+              <div className="w-16 h-px bg-[#FF8FB8]" />
             </div>
 
             {/* Bottom & side envelope pocket flaps */}
@@ -102,11 +102,11 @@ export function EnvelopeHero({
               aria-hidden="true"
             >
               {/* Left triangle */}
-              <polygon points="0,0 200,145 0,250" fill="#FADAE4" stroke="#EAB7C7" strokeWidth="1" />
+              <polygon points="0,0 200,145 0,250" fill="#FF4D94" stroke="#E61E6C" strokeWidth="1" />
               {/* Right triangle */}
-              <polygon points="400,0 200,145 400,250" fill="#F6CFD9" stroke="#EAB7C7" strokeWidth="1" />
+              <polygon points="400,0 200,145 400,250" fill="#FF3888" stroke="#E61E6C" strokeWidth="1" />
               {/* Bottom triangle */}
-              <polygon points="0,250 200,126 400,250" fill="#FCE6ED" stroke="#EAB7C7" strokeWidth="1" />
+              <polygon points="0,250 200,126 400,250" fill="#FF619F" stroke="#E61E6C" strokeWidth="1" />
             </svg>
 
             {/* Sender & Recipient inscription on front of envelope */}
@@ -117,18 +117,18 @@ export function EnvelopeHero({
             >
               <div className="flex items-end justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#9E6678]">
+                  <p className="text-[10px] uppercase tracking-[0.18em] text-white/90 drop-shadow-sm">
                     From
                   </p>
-                  <p className="font-serif text-sm sm:text-base text-[#4A2230] truncate">
+                  <p className="font-serif text-sm sm:text-base font-medium text-white truncate drop-shadow-sm">
                     {senderName}
                   </p>
                 </div>
                 <div className="min-w-0 text-right">
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#9E6678]">
+                  <p className="text-[10px] uppercase tracking-[0.18em] text-white/90 drop-shadow-sm">
                     To
                   </p>
-                  <p className="font-serif italic text-base sm:text-lg font-medium text-[#4A2230] truncate max-w-[180px] sm:max-w-[220px]">
+                  <p className="font-serif italic text-base sm:text-lg font-medium text-white truncate max-w-[180px] sm:max-w-[220px] drop-shadow-sm">
                     {recipientName}
                   </p>
                 </div>
@@ -143,14 +143,14 @@ export function EnvelopeHero({
             >
               <svg
                 viewBox="0 0 400 145"
-                className="w-full h-full drop-shadow-[0_3px_6px_rgba(130,52,78,0.08)]"
+                className="w-full h-full drop-shadow-[0_3px_8px_rgba(196,18,87,0.22)]"
                 preserveAspectRatio="none"
                 aria-hidden="true"
               >
                 <polygon
                   points="0,0 400,0 200,142"
-                  fill="#FDECF1"
-                  stroke="#E8B0C2"
+                  fill="#FF75AC"
+                  stroke="#D91662"
                   strokeWidth="1"
                 />
               </svg>
@@ -158,13 +158,13 @@ export function EnvelopeHero({
 
             {/* Wax Seal Image */}
             <div
-              className={`envelope-seal-wrap absolute left-1/2 top-[53%] -translate-x-1/2 -translate-y-1/2 z-40 w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full overflow-hidden shadow-[0_8px_20px_-6px_rgba(130,52,78,0.35)] border border-[#E4AEBF] bg-[#D47493] pointer-events-none ${
+              className={`envelope-seal-wrap absolute left-1/2 top-[53%] -translate-x-1/2 -translate-y-1/2 z-40 w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full overflow-hidden shadow-[0_8px_20px_-6px_rgba(196,18,87,0.45)] border-2 border-white/75 bg-[#F51B6E] pointer-events-none ${
                 opening ? 'envelope-seal-broken' : 'group-hover:scale-105'
               }`}
             >
               <img
                 src={ASSETS.waxSeal}
-                alt="Dusty rose wax seal"
+                alt="Pink Fanta wax seal"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover scale-[1.52]"
               />
@@ -180,13 +180,13 @@ export function EnvelopeHero({
           type="button"
           onClick={handleTrigger}
           disabled={opening}
-          className="px-9 py-3.5 text-sm font-medium tracking-[0.06em] bg-[#C95B7E] text-white rounded-sm hover:bg-[#AE4768] active:scale-[0.99] transition-all disabled:opacity-75 shadow-[0_10px_24px_-12px_rgba(201,91,126,0.65)]"
+          className="px-9 py-3.5 text-sm font-medium tracking-[0.06em] bg-[#F51B6E] text-white rounded-sm hover:bg-[#D1125C] active:scale-[0.99] transition-all disabled:opacity-75 shadow-[0_10px_24px_-12px_rgba(245,27,110,0.65)]"
         >
           {opening ? 'Opening...' : buttonLabel}
         </button>
 
         {secondaryNote ? (
-          <div className="mt-8 text-xs text-[#9E6678]">{secondaryNote}</div>
+          <div className="mt-8 text-xs text-[#AD3865]">{secondaryNote}</div>
         ) : null}
       </div>
     </section>

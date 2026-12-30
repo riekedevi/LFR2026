@@ -33,13 +33,13 @@ export function LetterPaper({ letter, previewMode = false }: LetterPaperProps) {
 
   return (
     <article
-      className={`paper-surface relative w-full max-w-[740px] mx-auto border border-[#F2C9D6] rounded-[2px] px-7 py-10 sm:px-14 sm:py-16 shadow-[0_24px_60px_-32px_rgba(130,52,78,0.2)] ${
+      className={`paper-surface relative w-full max-w-[740px] mx-auto border border-[#FFADC9] rounded-[2px] px-7 py-10 sm:px-14 sm:py-16 shadow-[0_24px_60px_-32px_rgba(245,27,110,0.2)] ${
         previewMode ? '' : 'animate-fade-rise'
       }`}
     >
       {/* Letter Header Metadata */}
-      <header className="mb-10 pb-8 border-b border-[#F2C9D6]">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9E6678] mb-6">
+      <header className="mb-10 pb-8 border-b border-[#FFADC9]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#AD3865] mb-6">
           <span>
             From {letter.senderName || 'Rieke Devi'}
             <span className="mx-2" aria-hidden="true">·</span>
@@ -49,52 +49,52 @@ export function LetterPaper({ letter, previewMode = false }: LetterPaperProps) {
         </div>
 
         {letter.letterTitle ? (
-          <h2 className="font-serif text-3xl sm:text-4xl font-medium leading-[1.2] text-[#4A2230] [text-wrap:balance]">
+          <h2 className="font-serif text-3xl sm:text-4xl font-medium leading-[1.2] text-[#4A0D25] [text-wrap:balance]">
             {letter.letterTitle}
           </h2>
         ) : (
-          <h2 className="font-serif text-3xl sm:text-4xl font-medium leading-[1.2] text-[#4A2230]">
+          <h2 className="font-serif text-3xl sm:text-4xl font-medium leading-[1.2] text-[#4A0D25]">
             A little letter before 2027 begins.
           </h2>
         )}
       </header>
 
       {/* Personalized Greeting */}
-      <div className="font-serif italic text-xl sm:text-2xl text-[#4A2230] mb-7">
+      <div className="font-serif italic text-xl sm:text-2xl text-[#4A0D25] mb-7">
         {letter.greeting?.trim() || `Dear ${letter.recipientName || 'Friend'},`}
       </div>
 
       {/* Letter Body Prose */}
-      <div className="text-[15.5px] sm:text-[16.5px] leading-[1.9] text-[#512635] max-w-[65ch]">
+      <div className="text-[15.5px] sm:text-[16.5px] leading-[1.9] text-[#520F2A] max-w-[65ch]">
         {contentNodes.length > 0 ? (
           contentNodes
         ) : (
-          <p className="italic text-[#9E6678]">No letter content written yet.</p>
+          <p className="italic text-[#AD3865]">No letter content written yet.</p>
         )}
       </div>
 
       {/* Optional Closing Message */}
       {letter.closingMessage?.trim() ? (
-        <div className="mt-8 pt-6 border-t border-[#F2C9D6]/70 text-[15.5px] sm:text-[16px] leading-[1.85] text-[#6E3A4B] max-w-[62ch]">
+        <div className="mt-8 pt-6 border-t border-[#FFADC9]/70 text-[15.5px] sm:text-[16px] leading-[1.85] text-[#751A3E] max-w-[62ch]">
           {letter.closingMessage}
         </div>
       ) : null}
 
       {/* Exact Immutable Closing Signature */}
-      <footer className="mt-14 pt-8 border-t border-[#F2C9D6]">
-        <div className="font-hand text-[#4A2230] space-y-1">
-          <p className="text-2xl sm:text-[26px] leading-snug text-[#703B4C]">
+      <footer className="mt-14 pt-8 border-t border-[#FFADC9]">
+        <div className="font-hand text-[#4A0D25] space-y-1">
+          <p className="text-2xl sm:text-[26px] leading-snug text-[#751A3E]">
             {SIGNATURE_CLOSING}
           </p>
           <p className="text-4xl sm:text-[44px] leading-tight pt-1">
             {SIGNATURE_NAME}
           </p>
-          <p className="text-xl sm:text-2xl text-[#C95B7E] pt-0.5">
+          <p className="text-xl sm:text-2xl text-[#F51B6E] pt-0.5">
             {SIGNATURE_POSTSCRIPT}
           </p>
         </div>
 
-        <p className="mt-10 font-serif italic text-lg sm:text-xl text-[#7E4A5B] tracking-wide">
+        <p className="mt-10 font-serif italic text-lg sm:text-xl text-[#872249] tracking-wide">
           {FAREWELL_LINE}
         </p>
       </footer>

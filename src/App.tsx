@@ -81,9 +81,9 @@ function AppContent() {
   if (route.page === 'admin') {
     if (!authReady) {
       return (
-        <div className="min-h-screen bg-[#FDF2F4] flex flex-col items-center justify-center px-5">
-          <Loader2 className="w-6 h-6 text-[#C95B7E] animate-spin mb-3" />
-          <p className="font-serif italic text-lg text-[#7E4A5B]">Opening...</p>
+        <div className="min-h-screen bg-[#FFE8F1] flex flex-col items-center justify-center px-5">
+          <Loader2 className="w-6 h-6 text-[#F51B6E] animate-spin mb-3" />
+          <p className="font-serif italic text-lg text-[#872249]">Opening...</p>
         </div>
       );
     }
@@ -99,7 +99,7 @@ function AppContent() {
     }
 
     return (
-      <div className="min-h-screen bg-[#FDF2F4] flex flex-col">
+      <div className="min-h-screen bg-[#FFE8F1] flex flex-col">
         <TopNav
           currentPath={pathname}
           brandTitle={settings.projectName}
@@ -116,7 +116,7 @@ function AppContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FDF2F4] flex flex-col">
+    <div className="min-h-screen bg-[#FFE8F1] flex flex-col">
       <TopNav
         currentPath={pathname}
         brandTitle={settings.projectName}

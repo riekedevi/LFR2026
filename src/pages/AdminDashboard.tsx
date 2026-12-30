@@ -125,11 +125,11 @@ export function AdminDashboard({
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="font-serif text-xl font-medium text-[#4A2230] hover:text-[#C95B7E] transition-colors text-left"
+            className="font-serif text-xl font-medium text-[#4A0D25] hover:text-[#F51B6E] transition-colors text-left"
           >
             {settings.projectName}
           </button>
-          <p className="text-xs text-[#9E6678] mt-0.5 truncate">
+          <p className="text-xs text-[#AD3865] mt-0.5 truncate">
             {settings.adminDisplayName}
           </p>
         </div>
@@ -147,12 +147,12 @@ export function AdminDashboard({
                 }
                 className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm rounded-[2px] transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[#FCE4EC] text-[#4A2230] font-medium'
-                    : 'text-[#7E4A5B] hover:bg-[#FCEBF0] hover:text-[#4A2230]'
+                    ? 'bg-[#FFD4E5] text-[#4A0D25] font-medium'
+                    : 'text-[#872249] hover:bg-[#FFE2EE] hover:text-[#4A0D25]'
                 }`}
               >
                 <Icon
-                  className={`w-4 h-4 shrink-0 ${active ? 'text-[#C95B7E]' : 'text-[#9E6678]'}`}
+                  className={`w-4 h-4 shrink-0 ${active ? 'text-[#F51B6E]' : 'text-[#AD3865]'}`}
                 />
                 <span className="truncate">{item.label}</span>
               </button>
@@ -161,18 +161,18 @@ export function AdminDashboard({
         </nav>
       </div>
 
-      <div className="pt-4 border-t border-[#F2C9D6] space-y-1">
+      <div className="pt-4 border-t border-[#FFADC9] space-y-1">
         <button
           type="button"
           onClick={() => onNavigate('/words')}
-          className="w-full text-left px-3 py-2 text-xs text-[#7E4A5B] hover:text-[#4A2230] transition-colors"
+          className="w-full text-left px-3 py-2 text-xs text-[#872249] hover:text-[#4A0D25] transition-colors"
         >
           View Words Left Behind
         </button>
         <button
           type="button"
           onClick={() => void signOut(auth)}
-          className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-[#A83254] hover:bg-[#FDE4EC] rounded-[2px] transition-colors"
+          className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-[#C40E4D] hover:bg-[#FFD6E6] rounded-[2px] transition-colors"
         >
           <LogOut className="w-3.5 h-3.5" />
           Sign Out
@@ -182,9 +182,9 @@ export function AdminDashboard({
   );
 
   return (
-    <div className="min-h-screen bg-[#FDF2F4] flex">
+    <div className="min-h-screen bg-[#FFE8F1] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-[#F2C9D6] bg-[#FFF7F9] sticky top-0 h-screen overflow-y-auto">
+      <aside className="hidden lg:block w-64 shrink-0 border-r border-[#FFADC9] bg-[#FFFFFF] sticky top-0 h-screen overflow-y-auto">
         {sidebarContent}
       </aside>
 
@@ -192,15 +192,15 @@ export function AdminDashboard({
       {mobileMenuOpen ? (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-[#4A2230]/40"
+            className="fixed inset-0 bg-[#4A0D25]/40"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 w-64 max-w-[82vw] bg-[#FFF7F9] h-full border-r border-[#F2C9D6] overflow-y-auto">
+          <aside className="relative z-10 w-64 max-w-[82vw] bg-[#FFFFFF] h-full border-r border-[#FFADC9] overflow-y-auto">
             <button
               type="button"
               aria-label="Close navigation"
               onClick={() => setMobileMenuOpen(false)}
-              className="absolute top-4 right-4 p-1.5 text-[#7E4A5B]"
+              className="absolute top-4 right-4 p-1.5 text-[#872249]"
             >
               <X className="w-5 h-5" />
             </button>
@@ -212,22 +212,22 @@ export function AdminDashboard({
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Compact mobile bar */}
-        <header className="lg:hidden h-14 px-4 border-b border-[#F2C9D6] bg-[#FFF7F9] flex items-center justify-between sticky top-0 z-30">
+        <header className="lg:hidden h-14 px-4 border-b border-[#FFADC9] bg-[#FFFFFF] flex items-center justify-between sticky top-0 z-30">
           <button
             type="button"
             aria-label="Open admin menu"
             onClick={() => setMobileMenuOpen(true)}
-            className="p-2 text-[#4A2230]"
+            className="p-2 text-[#4A0D25]"
           >
             <Menu className="w-5 h-5" />
           </button>
-          <span className="font-serif text-lg text-[#4A2230] truncate">
+          <span className="font-serif text-lg text-[#4A0D25] truncate">
             {settings.projectName}
           </span>
           <button
             type="button"
             onClick={handleCreateNew}
-            className="text-xs font-medium text-[#C95B7E]"
+            className="text-xs font-medium text-[#F51B6E]"
           >
             New
           </button>
@@ -235,7 +235,7 @@ export function AdminDashboard({
 
         <main className="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 lg:px-10 py-8 sm:py-10">
           {errorMsg ? (
-            <div className="mb-6 text-sm text-[#A83254] bg-[#FDE4EC] border border-[#F0B3C6] rounded-[2px] px-4 py-3 flex items-center justify-between gap-3">
+            <div className="mb-6 text-sm text-[#C40E4D] bg-[#FFD6E6] border border-[#FF85B3] rounded-[2px] px-4 py-3 flex items-center justify-between gap-3">
               <span>{errorMsg}</span>
               <button
                 type="button"
@@ -249,8 +249,8 @@ export function AdminDashboard({
 
           {loading ? (
             <div className="py-24 flex flex-col items-center justify-center text-center">
-              <Loader2 className="w-6 h-6 text-[#C95B7E] animate-spin mb-3" />
-              <p className="text-sm text-[#9E6678]">Loading your archive...</p>
+              <Loader2 className="w-6 h-6 text-[#F51B6E] animate-spin mb-3" />
+              <p className="text-sm text-[#AD3865]">Loading your archive...</p>
             </div>
           ) : section === 'overview' ? (
             <AdminOverview

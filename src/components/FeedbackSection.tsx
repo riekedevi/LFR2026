@@ -82,14 +82,14 @@ export function FeedbackSection({
   if (submitted) {
     return (
       <section className="w-full max-w-[740px] mx-auto mt-14 pb-20 px-1">
-        <div className="animate-soft-pop bg-[#FFF7F9] border border-[#F2C9D6] rounded-[2px] px-7 py-12 sm:px-14 text-center">
-          <div className="w-12 h-12 rounded-full bg-[#FCE4EC] text-[#C95B7E] flex items-center justify-center mx-auto mb-5">
+        <div className="animate-soft-pop bg-[#FFFFFF] border border-[#FFADC9] rounded-[2px] px-7 py-12 sm:px-14 text-center">
+          <div className="w-12 h-12 rounded-full bg-[#FFD4E5] text-[#F51B6E] flex items-center justify-center mx-auto mb-5">
             <Check className="w-5 h-5" />
           </div>
-          <h3 className="font-serif text-3xl text-[#4A2230] mb-3">
+          <h3 className="font-serif text-3xl text-[#4A0D25] mb-3">
             Thank you for writing
           </h3>
-          <p className="text-sm sm:text-base leading-relaxed text-[#7E4A5B] max-w-md mx-auto">
+          <p className="text-sm sm:text-base leading-relaxed text-[#872249] max-w-md mx-auto">
             Thank you for taking the time to write to me. Your words mean a lot.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
@@ -97,7 +97,7 @@ export function FeedbackSection({
               <button
                 type="button"
                 onClick={onViewWordsLeftBehind}
-                className="text-xs uppercase tracking-[0.16em] text-[#C95B7E] border-b border-[#C95B7E]/60 pb-0.5 hover:text-[#4A2230] hover:border-[#4A2230] transition-colors"
+                className="text-xs uppercase tracking-[0.16em] text-[#F51B6E] border-b border-[#F51B6E]/60 pb-0.5 hover:text-[#4A0D25] hover:border-[#4A0D25] transition-colors"
               >
                 Visit Words Left Behind
               </button>
@@ -105,7 +105,7 @@ export function FeedbackSection({
             <button
               type="button"
               onClick={() => setSubmitted(false)}
-              className="text-xs uppercase tracking-[0.16em] text-[#9E6678] hover:text-[#4A2230] transition-colors"
+              className="text-xs uppercase tracking-[0.16em] text-[#AD3865] hover:text-[#4A0D25] transition-colors"
             >
               Send another note
             </button>
@@ -120,12 +120,12 @@ export function FeedbackSection({
       id="before-you-go"
       className="w-full max-w-[740px] mx-auto mt-14 pb-20 px-1"
     >
-      <div className="bg-[#FFF7F9] border border-[#F2C9D6] rounded-[2px] px-7 py-10 sm:px-14 sm:py-12">
-        <div className="mb-8 pb-6 border-b border-[#F2C9D6]">
-          <h3 className="font-serif text-3xl sm:text-4xl font-medium text-[#4A2230]">
+      <div className="bg-[#FFFFFF] border border-[#FFADC9] rounded-[2px] px-7 py-10 sm:px-14 sm:py-12">
+        <div className="mb-8 pb-6 border-b border-[#FFADC9]">
+          <h3 className="font-serif text-3xl sm:text-4xl font-medium text-[#4A0D25]">
             Before You Go...
           </h3>
-          <p className="font-serif italic text-lg text-[#7E4A5B] mt-1">
+          <p className="font-serif italic text-lg text-[#872249] mt-1">
             I&apos;d love to hear something from you.
           </p>
         </div>
@@ -147,9 +147,9 @@ export function FeedbackSection({
           <div>
             <label
               htmlFor="fb-name"
-              className="block text-xs uppercase tracking-[0.14em] text-[#7E4A5B] mb-2"
+              className="block text-xs uppercase tracking-[0.14em] text-[#872249] mb-2"
             >
-              Your Name <span className="normal-case tracking-normal text-[#9E6678]">(optional)</span>
+              Your Name <span className="normal-case tracking-normal text-[#AD3865]">(optional)</span>
             </label>
             <input
               id="fb-name"
@@ -158,16 +158,16 @@ export function FeedbackSection({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Leave blank to appear as Anonymous"
-              className="w-full px-4 py-3 text-sm bg-[#FDF2F4]/60 border border-[#EAB8C7] rounded-[2px] text-[#4A2230] placeholder:text-[#B88696] focus:outline-none focus:border-[#C95B7E] transition-colors"
+              className="w-full px-4 py-3 text-sm bg-[#FFE8F1]/60 border border-[#FF8FB8] rounded-[2px] text-[#4A0D25] placeholder:text-[#D17097] focus:outline-none focus:border-[#F51B6E] transition-colors"
             />
           </div>
 
           <div>
             <label
               htmlFor="fb-message"
-              className="block text-xs uppercase tracking-[0.14em] text-[#7E4A5B] mb-2"
+              className="block text-xs uppercase tracking-[0.14em] text-[#872249] mb-2"
             >
-              Your Message <span className="text-[#C95B7E]">*</span>
+              Your Message <span className="text-[#F51B6E]">*</span>
             </label>
             <textarea
               id="fb-message"
@@ -177,15 +177,15 @@ export function FeedbackSection({
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Write a memory, a note, or a wish for 2027..."
-              className="w-full px-4 py-3 text-sm leading-relaxed bg-[#FDF2F4]/60 border border-[#EAB8C7] rounded-[2px] text-[#4A2230] placeholder:text-[#B88696] focus:outline-none focus:border-[#C95B7E] transition-colors resize-y"
+              className="w-full px-4 py-3 text-sm leading-relaxed bg-[#FFE8F1]/60 border border-[#FF8FB8] rounded-[2px] text-[#4A0D25] placeholder:text-[#D17097] focus:outline-none focus:border-[#F51B6E] transition-colors resize-y"
             />
-            <div className="mt-1.5 text-right text-[11px] text-[#9E6678] tabular-nums">
+            <div className="mt-1.5 text-right text-[11px] text-[#AD3865] tabular-nums">
               {message.length} / {LIMITS.feedbackMessageMax}
             </div>
           </div>
 
           <fieldset className="space-y-3">
-            <legend className="text-xs uppercase tracking-[0.14em] text-[#7E4A5B] mb-3">
+            <legend className="text-xs uppercase tracking-[0.14em] text-[#872249] mb-3">
               Who can read this?
             </legend>
 
@@ -193,8 +193,8 @@ export function FeedbackSection({
               <label
                 className={`block cursor-pointer border rounded-[2px] p-4 transition-colors ${
                   visibility === 'public'
-                    ? 'border-[#C95B7E] bg-[#FCE4EC]/70'
-                    : 'border-[#F2C9D6] bg-[#FFF7F9] hover:border-[#E0A0B4]'
+                    ? 'border-[#F51B6E] bg-[#FFD4E5]/70'
+                    : 'border-[#FFADC9] bg-[#FFFFFF] hover:border-[#FF70A6]'
                 }`}
               >
                 <div className="flex items-start gap-3">
@@ -204,14 +204,14 @@ export function FeedbackSection({
                     value="public"
                     checked={visibility === 'public'}
                     onChange={() => setVisibility('public')}
-                    className="mt-1 accent-[#C95B7E]"
+                    className="mt-1 accent-[#F51B6E]"
                   />
                   <div>
-                    <p className="text-sm font-medium text-[#4A2230] flex items-center gap-1.5">
-                      <Globe className="w-3.5 h-3.5 text-[#C95B7E]" />
+                    <p className="text-sm font-medium text-[#4A0D25] flex items-center gap-1.5">
+                      <Globe className="w-3.5 h-3.5 text-[#F51B6E]" />
                       Public — Share my feedback
                     </p>
-                    <p className="text-xs leading-relaxed text-[#7E4A5B] mt-1">
+                    <p className="text-xs leading-relaxed text-[#872249] mt-1">
                       My feedback can be displayed on Rieke&apos;s public website.
                     </p>
                   </div>
@@ -221,8 +221,8 @@ export function FeedbackSection({
               <label
                 className={`block cursor-pointer border rounded-[2px] p-4 transition-colors ${
                   visibility === 'private'
-                    ? 'border-[#C95B7E] bg-[#FCE4EC]/70'
-                    : 'border-[#F2C9D6] bg-[#FFF7F9] hover:border-[#E0A0B4]'
+                    ? 'border-[#F51B6E] bg-[#FFD4E5]/70'
+                    : 'border-[#FFADC9] bg-[#FFFFFF] hover:border-[#FF70A6]'
                 }`}
               >
                 <div className="flex items-start gap-3">
@@ -232,14 +232,14 @@ export function FeedbackSection({
                     value="private"
                     checked={visibility === 'private'}
                     onChange={() => setVisibility('private')}
-                    className="mt-1 accent-[#C95B7E]"
+                    className="mt-1 accent-[#F51B6E]"
                   />
                   <div>
-                    <p className="text-sm font-medium text-[#4A2230] flex items-center gap-1.5">
-                      <Lock className="w-3.5 h-3.5 text-[#C95B7E]" />
+                    <p className="text-sm font-medium text-[#4A0D25] flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 text-[#F51B6E]" />
                       Private — Only Rieke can read this.
                     </p>
-                    <p className="text-xs leading-relaxed text-[#7E4A5B] mt-1">
+                    <p className="text-xs leading-relaxed text-[#872249] mt-1">
                       My feedback is confidential and only accessible to Rieke through the admin dashboard.
                     </p>
                   </div>
@@ -249,13 +249,13 @@ export function FeedbackSection({
           </fieldset>
 
           {errorMsg ? (
-            <p className="text-sm text-[#A83254] bg-[#FDE4EC] border border-[#F0B3C6] rounded-[2px] px-4 py-3">
+            <p className="text-sm text-[#C40E4D] bg-[#FFD6E6] border border-[#FF85B3] rounded-[2px] px-4 py-3">
               {errorMsg}
             </p>
           ) : null}
 
           <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
-            <p className="text-xs text-[#9E6678]">
+            <p className="text-xs text-[#AD3865]">
               {visibility === 'public'
                 ? 'Public notes appear after Rieke approves them.'
                 : 'Private notes stay strictly between you and Rieke.'}
@@ -263,7 +263,7 @@ export function FeedbackSection({
             <button
               type="submit"
               disabled={submitting}
-              className="px-7 py-3 text-sm font-medium bg-[#C95B7E] text-white rounded-sm hover:bg-[#AE4768] transition-colors disabled:opacity-60 whitespace-nowrap shrink-0"
+              className="px-7 py-3 text-sm font-medium bg-[#F51B6E] text-white rounded-sm hover:bg-[#D1125C] transition-colors disabled:opacity-60 whitespace-nowrap shrink-0"
             >
               {submitting ? 'Sending...' : 'Send My Feedback'}
             </button>

@@ -36,21 +36,21 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#FDF2F4] flex items-center justify-center px-6 py-16">
-          <div className="max-w-md w-full bg-[#FFF7F9] border border-[#F2C9D6] rounded-sm p-10 text-center">
-            <p className="text-xs uppercase tracking-[0.2em] text-[#9E6678] mb-4">
+        <div className="min-h-screen bg-[#FFE8F1] flex items-center justify-center px-6 py-16">
+          <div className="max-w-md w-full bg-[#FFFFFF] border border-[#FFADC9] rounded-sm p-10 text-center">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#AD3865] mb-4">
               Dear 2026 by Rieke
             </p>
-            <h1 className="font-serif text-3xl text-[#4A2230] mb-4">
+            <h1 className="font-serif text-3xl text-[#4A0D25] mb-4">
               A gentle pause
             </h1>
-            <p className="text-sm leading-relaxed text-[#7E4A5B] mb-8">
+            <p className="text-sm leading-relaxed text-[#872249] mb-8">
               {this.state.message}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-6 py-2.5 text-sm font-medium bg-[#C95B7E] text-white rounded-sm hover:bg-[#AE4768] transition-colors"
+              className="px-6 py-2.5 text-sm font-medium bg-[#F51B6E] text-white rounded-sm hover:bg-[#D1125C] transition-colors"
             >
               Reload Page
             </button>

@@ -201,24 +201,24 @@ export function VoiceNoteComposer({
   };
 
   return (
-    <div className="pt-5 border-t border-[#F2C9D6] space-y-4">
+    <div className="pt-5 border-t border-[#FFADC9] space-y-4">
       <div>
-        <p className="text-sm font-medium text-[#4A2230] flex items-center gap-2">
-          <Mic className="w-4 h-4 text-[#C95B7E]" />
-          Voice Note Version <span className="text-xs font-normal text-[#9E6678]">(optional)</span>
+        <p className="text-sm font-medium text-[#4A0D25] flex items-center gap-2">
+          <Mic className="w-4 h-4 text-[#F51B6E]" />
+          Voice Note Version <span className="text-xs font-normal text-[#AD3865]">(optional)</span>
         </p>
-        <p className="text-xs text-[#9E6678] mt-0.5">
+        <p className="text-xs text-[#AD3865] mt-0.5">
           Record directly or upload an audio file so recipients can choose between Versi Ketikan and Versi Voicenote.
         </p>
       </div>
 
-      <div className="bg-[#FDF2F4]/80 border border-[#F2C9D6] rounded-[2px] p-4 sm:p-5 space-y-4">
+      <div className="bg-[#FFE8F1]/80 border border-[#FFADC9] rounded-[2px] p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           {!recording ? (
             <button
               type="button"
               onClick={() => void handleStartRecord()}
-              className="px-4 py-2 text-xs font-medium bg-[#C95B7E] text-white rounded-sm hover:bg-[#AE4768] transition-colors inline-flex items-center gap-1.5"
+              className="px-4 py-2 text-xs font-medium bg-[#F51B6E] text-white rounded-sm hover:bg-[#D1125C] transition-colors inline-flex items-center gap-1.5"
             >
               <Mic className="w-3.5 h-3.5" />
               {activePreviewUrl ? 'Record Again' : 'Record Voice Note'}
@@ -227,15 +227,15 @@ export function VoiceNoteComposer({
             <button
               type="button"
               onClick={handleStopRecord}
-              className="px-4 py-2 text-xs font-medium bg-[#A83254] text-white rounded-sm hover:bg-[#892643] transition-colors inline-flex items-center gap-1.5"
+              className="px-4 py-2 text-xs font-medium bg-[#C40E4D] text-white rounded-sm hover:bg-[#9E0B3E] transition-colors inline-flex items-center gap-1.5"
             >
               <Square className="w-3.5 h-3.5 fill-current" />
               Stop Recording ({formatTime(recordSeconds)})
             </button>
           )}
 
-          <label className="px-4 py-2 text-xs font-medium border border-[#EAB8C7] bg-[#FFF7F9] text-[#4A2230] rounded-sm hover:border-[#C95B7E] transition-colors inline-flex items-center gap-1.5 cursor-pointer">
-            <Upload className="w-3.5 h-3.5 text-[#C95B7E]" />
+          <label className="px-4 py-2 text-xs font-medium border border-[#FF8FB8] bg-[#FFFFFF] text-[#4A0D25] rounded-sm hover:border-[#F51B6E] transition-colors inline-flex items-center gap-1.5 cursor-pointer">
+            <Upload className="w-3.5 h-3.5 text-[#F51B6E]" />
             Upload Audio
             <input
               type="file"
@@ -247,13 +247,13 @@ export function VoiceNoteComposer({
         </div>
 
         {recError ? (
-          <p className="text-xs text-[#A83254] bg-[#FDE4EC] border border-[#F0B3C6] rounded-[2px] px-3 py-2">
+          <p className="text-xs text-[#C40E4D] bg-[#FFD6E6] border border-[#FF85B3] rounded-[2px] px-3 py-2">
             {recError}
           </p>
         ) : null}
 
         {activePreviewUrl ? (
-          <div className="flex items-center justify-between gap-3 bg-[#FFF7F9] border border-[#EAB8C7] rounded-[2px] px-4 py-3">
+          <div className="flex items-center justify-between gap-3 bg-[#FFFFFF] border border-[#FF8FB8] rounded-[2px] px-4 py-3">
             <audio
               ref={previewAudioRef}
               src={activePreviewUrl}
@@ -265,7 +265,7 @@ export function VoiceNoteComposer({
                 type="button"
                 aria-label={playingPreview ? 'Pause preview' : 'Play preview'}
                 onClick={togglePreview}
-                className="w-9 h-9 rounded-full bg-[#C95B7E] text-white flex items-center justify-center shrink-0 hover:bg-[#AE4768]"
+                className="w-9 h-9 rounded-full bg-[#F51B6E] text-white flex items-center justify-center shrink-0 hover:bg-[#D1125C]"
               >
                 {playingPreview ? (
                   <Pause className="w-3.5 h-3.5" />
@@ -274,12 +274,12 @@ export function VoiceNoteComposer({
                 )}
               </button>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[#4A2230] truncate">
+                <p className="text-xs font-medium text-[#4A0D25] truncate">
                   {draft.pendingFile
                     ? `Ready to save: ${draft.pendingFile.name}`
                     : 'Saved voice note'}
                 </p>
-                <p className="text-[11px] text-[#9E6678] tabular-nums">
+                <p className="text-[11px] text-[#AD3865] tabular-nums">
                   {activeDuration > 0 ? formatTime(activeDuration) : 'Audio attached'}
                 </p>
               </div>
@@ -289,13 +289,13 @@ export function VoiceNoteComposer({
               type="button"
               aria-label="Remove voice note"
               onClick={handleRemove}
-              className="p-1.5 text-[#9E6678] hover:text-[#A83254] transition-colors shrink-0"
+              className="p-1.5 text-[#AD3865] hover:text-[#C40E4D] transition-colors shrink-0"
             >
               <Trash2 className="w-4 h-4" />
             </button>
           </div>
         ) : (
-          <p className="text-xs text-[#9E6678]">
+          <p className="text-xs text-[#AD3865]">
             No voice note attached. If left empty, recipients will only see the written letter.
           </p>
         )}

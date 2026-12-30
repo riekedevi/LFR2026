@@ -78,8 +78,8 @@ export function RichTextEditor({
     !value || value === '<br>' || value === '<p><br /></p>' || value === '<p></p>';
 
   return (
-    <div className="border border-[#EAB8C7] rounded-sm bg-[#FFF7F9] focus-within:border-[#C95B7E] transition-colors">
-      <div className="flex flex-wrap items-center gap-1 px-2.5 py-2 border-b border-[#F2C9D6] bg-[#FDF2F4]">
+    <div className="border border-[#FF8FB8] rounded-sm bg-[#FFFFFF] focus-within:border-[#F51B6E] transition-colors">
+      <div className="flex flex-wrap items-center gap-1 px-2.5 py-2 border-b border-[#FFADC9] bg-[#FFE8F1]">
         {tools.map((tool) => {
           const Icon = tool.icon;
           return (
@@ -90,7 +90,7 @@ export function RichTextEditor({
               aria-label={tool.label}
               onMouseDown={(e) => e.preventDefault()}
               onClick={tool.action}
-              className="p-2 rounded-sm text-[#7E4A5B] hover:bg-[#F8D5E0] hover:text-[#4A2230] transition-colors"
+              className="p-2 rounded-sm text-[#872249] hover:bg-[#FFCFE3] hover:text-[#4A0D25] transition-colors"
             >
               <Icon className="w-4 h-4" />
             </button>
@@ -100,7 +100,7 @@ export function RichTextEditor({
 
       <div className="relative">
         {isEmpty ? (
-          <div className="pointer-events-none absolute top-4 left-5 text-sm text-[#B88696] font-sans">
+          <div className="pointer-events-none absolute top-4 left-5 text-sm text-[#D17097] font-sans">
             {placeholder}
           </div>
         ) : null}
@@ -114,7 +114,7 @@ export function RichTextEditor({
           onInput={emitChange}
           onPaste={handlePaste}
           onBlur={handleBlur}
-          className="min-h-[300px] max-h-[560px] overflow-y-auto px-5 py-4 text-[15px] leading-[1.85] text-[#4A2230] focus:outline-none [&_p]:mb-4 [&_strong]:font-semibold [&_em]:italic"
+          className="min-h-[300px] max-h-[560px] overflow-y-auto px-5 py-4 text-[15px] leading-[1.85] text-[#4A0D25] focus:outline-none [&_p]:mb-4 [&_strong]:font-semibold [&_em]:italic"
         />
       </div>
     </div>

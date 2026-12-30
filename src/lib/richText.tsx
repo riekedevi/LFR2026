@@ -95,7 +95,7 @@ export function renderRichTextToReact(content: string): React.ReactNode[] {
       .map((block) => block.trim())
       .filter(Boolean)
       .map((block, idx) => (
-        <p key={idx} className="mb-5 leading-[1.9] text-[#512635]">
+        <p key={idx} className="mb-5 leading-[1.9] text-[#520F2A]">
           {block.split('\n').map((line, lIdx, arr) => (
             <React.Fragment key={lIdx}>
               {line}
@@ -131,7 +131,7 @@ export function renderRichTextToReact(content: string): React.ReactNode[] {
 
     if (tag === 'strong' || tag === 'b') {
       return (
-        <strong key={key} className="font-semibold text-[#4A2230]">
+        <strong key={key} className="font-semibold text-[#4A0D25]">
           {children}
         </strong>
       );
@@ -145,7 +145,7 @@ export function renderRichTextToReact(content: string): React.ReactNode[] {
     }
     if (tag === 'u') {
       return (
-        <u key={key} className="underline decoration-[#E39FB3] underline-offset-4">
+        <u key={key} className="underline decoration-[#FF5C9C] underline-offset-4">
           {children}
         </u>
       );
@@ -161,7 +161,7 @@ export function renderRichTextToReact(content: string): React.ReactNode[] {
       const text = node.textContent?.trim();
       if (text) {
         blocks.push(
-          <p key={key} className="mb-5 leading-[1.9] text-[#512635]">
+          <p key={key} className="mb-5 leading-[1.9] text-[#520F2A]">
             {text}
           </p>
         );
@@ -191,7 +191,7 @@ export function renderRichTextToReact(content: string): React.ReactNode[] {
     blocks.push(
       <p
         key={key}
-        className={`${isEmptyLine ? 'mb-4 h-3' : 'mb-5 leading-[1.9]'} ${alignClass} text-[#512635]`}
+        className={`${isEmptyLine ? 'mb-4 h-3' : 'mb-5 leading-[1.9]'} ${alignClass} text-[#520F2A]`}
       >
         {isEmptyLine ? null : children}
       </p>

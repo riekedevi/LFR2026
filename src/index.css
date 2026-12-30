@@ -5,26 +5,26 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-hand: "Caveat", cursive;
 
-  --color-cream: #FDF2F4;
-  --color-paper: #FFF7F9;
-  --color-blush: #FCE4EC;
-  --color-beige: #F2C9D6;
-  --color-envelope: #FADAE4;
-  --color-envelope-deep: #EAB8C7;
-  --color-ink: #4A2230;
-  --color-ink-soft: #7E4A5B;
-  --color-ink-muted: #9E6678;
-  --color-rose: #C95B7E;
-  --color-rose-deep: #AE4768;
-  --color-rose-wash: #F7C6D6;
+  --color-cream: #FFE8F1;
+  --color-paper: #FFFFFF;
+  --color-blush: #FFD4E5;
+  --color-beige: #FFADC9;
+  --color-envelope: #FF4D94;
+  --color-envelope-deep: #FF8FB8;
+  --color-ink: #4A0D25;
+  --color-ink-soft: #872249;
+  --color-ink-muted: #AD3865;
+  --color-rose: #F51B6E;
+  --color-rose-deep: #D1125C;
+  --color-rose-wash: #FFB3D1;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
-    background-color: #FDF2F4;
-    color: #4A2230;
+    background-color: #FFE8F1;
+    color: #4A0D25;
   }
 
   button:not(:disabled),
@@ -33,15 +33,15 @@
   }
 
   :focus-visible {
-    outline: 2px solid #C95B7E;
+    outline: 2px solid #F51B6E;
     outline-offset: 2px;
   }
 }
 
 .paper-surface {
-  background-color: #FFF7F9;
+  background-color: #FFFFFF;
   background-image:
-    linear-gradient(180deg, rgba(253, 242, 244, 0.72) 0%, rgba(255, 245, 248, 0.90) 30%, rgba(255, 247, 249, 0.94) 100%),
+    linear-gradient(180deg, rgba(255, 240, 246, 0.86) 0%, rgba(255, 255, 255, 0.95) 30%, rgba(255, 255, 255, 0.98) 100%),
     url('/src/assets/images/paper_grain_texture_1798634245160.jpg');
   background-size: cover;
   background-position: center;
@@ -129,7 +129,7 @@ input[type="range"].stationery-range {
   appearance: none;
   height: 3px;
   border-radius: 9999px;
-  background: #EAB8C7;
+  background: #FF8FB8;
 }
 
 input[type="range"].stationery-range::-webkit-slider-thumb {
@@ -138,20 +138,20 @@ input[type="range"].stationery-range::-webkit-slider-thumb {
   width: 12px;
   height: 12px;
   border-radius: 9999px;
-  background: #C95B7E;
+  background: #F51B6E;
   cursor: pointer;
-  border: 2px solid #FFF7F9;
-  box-shadow: 0 1px 4px rgba(130, 52, 78, 0.2);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(245, 27, 110, 0.2);
 }
 
 input[type="range"].stationery-range::-moz-range-thumb {
   width: 12px;
   height: 12px;
   border-radius: 9999px;
-  background: #C95B7E;
+  background: #F51B6E;
   cursor: pointer;
-  border: 2px solid #FFF7F9;
-  box-shadow: 0 1px 4px rgba(130, 52, 78, 0.2);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(245, 27, 110, 0.2);
 }
 
 .tabular-nums {

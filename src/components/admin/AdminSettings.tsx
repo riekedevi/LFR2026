@@ -70,23 +70,23 @@ export function AdminSettings({
   return (
     <div className="space-y-8 max-w-3xl">
       <div>
-        <h1 className="font-serif text-3xl sm:text-4xl text-[#4A2230]">
+        <h1 className="font-serif text-3xl sm:text-4xl text-[#4A0D25]">
           Settings
         </h1>
-        <p className="text-sm text-[#9E6678] mt-1">
+        <p className="text-sm text-[#AD3865] mt-1">
           Configure branding defaults and preview your public stationery site.
         </p>
       </div>
 
       <form
         onSubmit={handleSave}
-        className="bg-[#FFF7F9] border border-[#F2C9D6] rounded-[2px] p-6 sm:p-8 space-y-5"
+        className="bg-[#FFFFFF] border border-[#FFADC9] rounded-[2px] p-6 sm:p-8 space-y-5"
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label
               htmlFor="st-project"
-              className="block text-xs uppercase tracking-[0.14em] text-[#7E4A5B] mb-1.5"
+              className="block text-xs uppercase tracking-[0.14em] text-[#872249] mb-1.5"
             >
               Project Name
             </label>
@@ -96,14 +96,14 @@ export function AdminSettings({
               maxLength={LIMITS.projectNameMax}
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FDF2F4]/60 border border-[#EAB8C7] rounded-[2px] text-[#4A2230] focus:outline-none focus:border-[#C95B7E]"
+              className="w-full px-3.5 py-2.5 text-sm bg-[#FFE8F1]/60 border border-[#FF8FB8] rounded-[2px] text-[#4A0D25] focus:outline-none focus:border-[#F51B6E]"
             />
           </div>
 
           <div>
             <label
               htmlFor="st-admin-name"
-              className="block text-xs uppercase tracking-[0.14em] text-[#7E4A5B] mb-1.5"
+              className="block text-xs uppercase tracking-[0.14em] text-[#872249] mb-1.5"
             >
               Admin Display Name
             </label>
@@ -113,7 +113,7 @@ export function AdminSettings({
               maxLength={LIMITS.recipientNameMax}
               value={adminDisplayName}
               onChange={(e) => setAdminDisplayName(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FDF2F4]/60 border border-[#EAB8C7] rounded-[2px] text-[#4A2230] focus:outline-none focus:border-[#C95B7E]"
+              className="w-full px-3.5 py-2.5 text-sm bg-[#FFE8F1]/60 border border-[#FF8FB8] rounded-[2px] text-[#4A0D25] focus:outline-none focus:border-[#F51B6E]"
             />
           </div>
         </div>
@@ -122,7 +122,7 @@ export function AdminSettings({
           <div>
             <label
               htmlFor="st-title"
-              className="block text-xs uppercase tracking-[0.14em] text-[#7E4A5B] mb-1.5"
+              className="block text-xs uppercase tracking-[0.14em] text-[#872249] mb-1.5"
             >
               Website Title
             </label>
@@ -132,14 +132,14 @@ export function AdminSettings({
               maxLength={LIMITS.websiteTitleMax}
               value={websiteTitle}
               onChange={(e) => setWebsiteTitle(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FDF2F4]/60 border border-[#EAB8C7] rounded-[2px] text-[#4A2230] focus:outline-none focus:border-[#C95B7E]"
+              className="w-full px-3.5 py-2.5 text-sm bg-[#FFE8F1]/60 border border-[#FF8FB8] rounded-[2px] text-[#4A0D25] focus:outline-none focus:border-[#F51B6E]"
             />
           </div>
 
           <div>
             <label
               htmlFor="st-sender"
-              className="block text-xs uppercase tracking-[0.14em] text-[#7E4A5B] mb-1.5"
+              className="block text-xs uppercase tracking-[0.14em] text-[#872249] mb-1.5"
             >
               Default Sender Name
             </label>
@@ -149,7 +149,7 @@ export function AdminSettings({
               maxLength={LIMITS.senderNameMax}
               value={defaultSenderName}
               onChange={(e) => setDefaultSenderName(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FDF2F4]/60 border border-[#EAB8C7] rounded-[2px] text-[#4A2230] focus:outline-none focus:border-[#C95B7E]"
+              className="w-full px-3.5 py-2.5 text-sm bg-[#FFE8F1]/60 border border-[#FF8FB8] rounded-[2px] text-[#4A0D25] focus:outline-none focus:border-[#F51B6E]"
             />
           </div>
         </div>
@@ -157,7 +157,7 @@ export function AdminSettings({
         <div>
           <label
             htmlFor="st-subtitle"
-            className="block text-xs uppercase tracking-[0.14em] text-[#7E4A5B] mb-1.5"
+            className="block text-xs uppercase tracking-[0.14em] text-[#872249] mb-1.5"
           >
             Website Subtitle
           </label>
@@ -167,28 +167,28 @@ export function AdminSettings({
             maxLength={LIMITS.websiteSubtitleMax}
             value={websiteSubtitle}
             onChange={(e) => setWebsiteSubtitle(e.target.value)}
-            className="w-full px-3.5 py-2.5 text-sm bg-[#FDF2F4]/60 border border-[#EAB8C7] rounded-[2px] text-[#4A2230] focus:outline-none focus:border-[#C95B7E]"
+            className="w-full px-3.5 py-2.5 text-sm bg-[#FFE8F1]/60 border border-[#FF8FB8] rounded-[2px] text-[#4A0D25] focus:outline-none focus:border-[#F51B6E]"
           />
         </div>
 
-        <div className="pt-4 border-t border-[#F2C9D6]">
-          <p className="text-xs uppercase tracking-[0.14em] text-[#7E4A5B] mb-2">
+        <div className="pt-4 border-t border-[#FFADC9]">
+          <p className="text-xs uppercase tracking-[0.14em] text-[#872249] mb-2">
             Fixed Closing Signature
           </p>
-          <div className="bg-[#FDF2F4] border border-[#F2C9D6] rounded-[2px] px-5 py-4 font-hand text-[#4A2230]">
+          <div className="bg-[#FFE8F1] border border-[#FFADC9] rounded-[2px] px-5 py-4 font-hand text-[#4A0D25]">
             <p className="text-xl">{SIGNATURE_CLOSING}</p>
             <p className="text-3xl">{SIGNATURE_NAME}</p>
-            <p className="text-lg text-[#C95B7E]">{SIGNATURE_POSTSCRIPT}</p>
-            <p className="font-serif italic text-sm text-[#7E4A5B] mt-2">{FAREWELL_LINE}</p>
+            <p className="text-lg text-[#F51B6E]">{SIGNATURE_POSTSCRIPT}</p>
+            <p className="font-serif italic text-sm text-[#872249] mt-2">{FAREWELL_LINE}</p>
           </div>
         </div>
 
-        <div className="pt-4 border-t border-[#F2C9D6] text-xs text-[#7E4A5B]">
+        <div className="pt-4 border-t border-[#FFADC9] text-xs text-[#872249]">
           Public feedback moderation is always enabled: new public submissions remain pending until you approve them inside Public Feedback.
         </div>
 
         {errorMsg ? (
-          <p className="text-xs text-[#A83254] bg-[#FDE4EC] border border-[#F0B3C6] rounded-[2px] px-4 py-2.5">
+          <p className="text-xs text-[#C40E4D] bg-[#FFD6E6] border border-[#FF85B3] rounded-[2px] px-4 py-2.5">
             {errorMsg}
           </p>
         ) : null}
@@ -197,7 +197,7 @@ export function AdminSettings({
           <button
             type="submit"
             disabled={saving}
-            className="px-6 py-2.5 text-sm font-medium bg-[#C95B7E] text-white rounded-sm hover:bg-[#AE4768] transition-colors disabled:opacity-60 inline-flex items-center gap-2"
+            className="px-6 py-2.5 text-sm font-medium bg-[#F51B6E] text-white rounded-sm hover:bg-[#D1125C] transition-colors disabled:opacity-60 inline-flex items-center gap-2"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
             Save Settings
@@ -212,13 +212,13 @@ export function AdminSettings({
       </form>
 
       {/* Quick management shortcuts */}
-      <section className="bg-[#FFF7F9] border border-[#F2C9D6] rounded-[2px] p-6 sm:p-8 space-y-4">
-        <h2 className="font-serif text-xl text-[#4A2230]">Quick Links & Previews</h2>
+      <section className="bg-[#FFFFFF] border border-[#FFADC9] rounded-[2px] p-6 sm:p-8 space-y-4">
+        <h2 className="font-serif text-xl text-[#4A0D25]">Quick Links & Previews</h2>
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="px-4 py-2 text-xs font-medium border border-[#EAB8C7] rounded-[2px] text-[#4A2230] hover:border-[#C95B7E] inline-flex items-center gap-1.5"
+            className="px-4 py-2 text-xs font-medium border border-[#FF8FB8] rounded-[2px] text-[#4A0D25] hover:border-[#F51B6E] inline-flex items-center gap-1.5"
           >
             Public Envelope
             <ExternalLink className="w-3.5 h-3.5" />
@@ -226,7 +226,7 @@ export function AdminSettings({
           <button
             type="button"
             onClick={() => onNavigate('/words')}
-            className="px-4 py-2 text-xs font-medium border border-[#EAB8C7] rounded-[2px] text-[#4A2230] hover:border-[#C95B7E] inline-flex items-center gap-1.5"
+            className="px-4 py-2 text-xs font-medium border border-[#FF8FB8] rounded-[2px] text-[#4A0D25] hover:border-[#F51B6E] inline-flex items-center gap-1.5"
           >
             Words Left Behind
             <ExternalLink className="w-3.5 h-3.5" />
@@ -234,14 +234,14 @@ export function AdminSettings({
           <button
             type="button"
             onClick={() => onNavigateSection('letters')}
-            className="px-4 py-2 text-xs font-medium border border-[#EAB8C7] rounded-[2px] text-[#7E4A5B] hover:text-[#4A2230]"
+            className="px-4 py-2 text-xs font-medium border border-[#FF8FB8] rounded-[2px] text-[#872249] hover:text-[#4A0D25]"
           >
             Manage Letters
           </button>
           <button
             type="button"
             onClick={() => onNavigateSection('music')}
-            className="px-4 py-2 text-xs font-medium border border-[#EAB8C7] rounded-[2px] text-[#7E4A5B] hover:text-[#4A2230]"
+            className="px-4 py-2 text-xs font-medium border border-[#FF8FB8] rounded-[2px] text-[#872249] hover:text-[#4A0D25]"
           >
             Manage Music Library
           </button>
