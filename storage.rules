@@ -22,6 +22,15 @@ service firebase.storage {
       allow delete: if isAdmin();
     }
 
+    // Personal voice notes attached to letters
+    match /voicenotes/{letterId}/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin() &&
+        request.resource.size <= 25 * 1024 * 1024 &&
+        request.resource.contentType.matches('audio/.*');
+      allow delete: if isAdmin();
+    }
+
     // Optional cover artwork uploaded by Rieke
     match /covers/{musicId}/{fileName} {
       allow read: if true;

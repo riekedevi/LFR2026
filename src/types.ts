@@ -1,6 +1,7 @@
 import type { Timestamp } from 'firebase/firestore';
 
 export type LetterStatus = 'active' | 'disabled' | 'draft';
+export type GiftType = 'none' | 'shopeepay' | 'dana_kaget' | 'other';
 export type FeedbackVisibility = 'public' | 'private';
 export type ModerationStatus = 'pending' | 'approved' | 'rejected' | 'hidden';
 
@@ -31,6 +32,13 @@ export interface LetterRecord {
   sentAt?: Timestamp | null;
   firstReadAt?: Timestamp | null;
   lastReadAt?: Timestamp | null;
+  giftEnabled?: boolean;
+  giftType?: GiftType;
+  giftUrl?: string;
+  giftMessage?: string;
+  voiceNoteUrl?: string;
+  voiceNoteStoragePath?: string;
+  voiceNoteDurationSec?: number;
   ownerId: string;
   createdAt?: Timestamp | null;
   updatedAt?: Timestamp | null;

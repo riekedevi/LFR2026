@@ -9,6 +9,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
+  GIFT_TYPE_LABELS,
   buildLetterShareUrl,
   buildWhatsAppShareUrl,
   formatDateTime,
@@ -290,10 +291,24 @@ export function AdminLinkRecap({
                       <p className="font-medium text-[#4A2230]">
                         {letter.recipientName}
                       </p>
-                      <p className="text-xs text-[#9E6678] truncate max-w-[210px] mt-0.5">
+                      <p className="text-xs text-[#9E6678] truncate max-w-[240px] mt-0.5">
                         {letter.letterTitle || 'Untitled'}
                         <span className="mx-1.5" aria-hidden="true">·</span>
                         <span className="capitalize">{letter.status}</span>
+                        {letter.giftEnabled && letter.giftUrl ? (
+                          <>
+                            <span className="mx-1.5" aria-hidden="true">·</span>
+                            <span className="text-[#C95B7E]">
+                              {GIFT_TYPE_LABELS[letter.giftType || 'other'] || 'Gift'}
+                            </span>
+                          </>
+                        ) : null}
+                        {letter.voiceNoteUrl ? (
+                          <>
+                            <span className="mx-1.5" aria-hidden="true">·</span>
+                            <span className="text-[#7E4A5B]">Voice note</span>
+                          </>
+                        ) : null}
                       </p>
                     </td>
 

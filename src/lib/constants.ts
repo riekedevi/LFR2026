@@ -44,6 +44,15 @@ export const LIMITS = {
   websiteSubtitleMax: 200,
   audioMaxBytes: 25 * 1024 * 1024, // 25 MB
   coverMaxBytes: 5 * 1024 * 1024, // 5 MB
+  giftUrlMax: 1000,
+  giftMessageMax: 300,
+};
+
+export const GIFT_TYPE_LABELS: Record<string, string> = {
+  none: 'No gift',
+  shopeepay: 'ShopeePay',
+  dana_kaget: 'DANA Kaget',
+  other: 'Gift Link',
 };
 
 export const ID_PATTERN = /^[a-zA-Z0-9_-]+$/;

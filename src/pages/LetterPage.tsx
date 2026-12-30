@@ -1,9 +1,11 @@
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+import { FileText, Loader2, Mic } from 'lucide-react';
 import { EnvelopeHero } from '../components/EnvelopeHero';
 import { FeedbackSection } from '../components/FeedbackSection';
+import { GiftLetterCard } from '../components/GiftLetterCard';
 import { LetterPaper } from '../components/LetterPaper';
 import { MusicPlayer } from '../components/MusicPlayer';
+import { VoiceNoteCard } from '../components/VoiceNoteCard';
 import {
   fetchLetterByToken,
   incrementLetterAccessCount,
@@ -25,6 +27,7 @@ export function LetterPage({ token, settings, onNavigate }: LetterPageProps) {
   const [tracks, setTracks] = React.useState<MusicTrackRecord[]>([]);
   const [errorMsg, setErrorMsg] = React.useState('');
   const [envelopeOpened, setEnvelopeOpened] = React.useState(false);
+  const [letterMode, setLetterMode] = React.useState<'written' | 'voicenote'>('written');
 
   React.useEffect(() => {
     let active = true;
@@ -146,11 +149,63 @@ export function LetterPage({ token, settings, onNavigate }: LetterPageProps) {
     );
   }
 
+  const hasVoiceNote = Boolean(letter.voiceNoteUrl && letter.voiceNoteUrl.startsWith('https://'));
+
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-[#FDF2F4] px-4 sm:px-6 pt-10 sm:pt-14">
       {letter.musicEnabled && tracks.length > 0 ? <MusicPlayer tracks={tracks} /> : null}
 
-      <LetterPaper letter={letter} />
+      {hasVoiceNote ? (
+        <div className="w-full max-w-[740px] mx-auto mb-7 flex justify-center">
+          <div
+            role="tablist"
+            aria-label="Choose letter format"
+            className="inline-flex items-center gap-1 p-1 bg-[#F9DCE5] border border-[#EAB8C7] rounded-sm"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={letterMode === 'written'}
+              onClick={() => setLetterMode('written')}
+              className={`px-4 sm:px-5 py-2 text-xs sm:text-sm font-medium rounded-[2px] inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+                letterMode === 'written'
+                  ? 'bg-[#FFF7F9] text-[#4A2230] shadow-sm'
+                  : 'text-[#7E4A5B] hover:text-[#4A2230]'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5 text-[#C95B7E]" />
+              Versi Ketikan
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={letterMode === 'voicenote'}
+              onClick={() => setLetterMode('voicenote')}
+              className={`px-4 sm:px-5 py-2 text-xs sm:text-sm font-medium rounded-[2px] inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+                letterMode === 'voicenote'
+                  ? 'bg-[#FFF7F9] text-[#4A2230] shadow-sm'
+                  : 'text-[#7E4A5B] hover:text-[#4A2230]'
+              }`}
+            >
+              <Mic className="w-3.5 h-3.5 text-[#C95B7E]" />
+              Versi Voicenote
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {hasVoiceNote && letterMode === 'voicenote' ? (
+        <VoiceNoteCard letter={letter} />
+      ) : (
+        <LetterPaper letter={letter} />
+      )}
+
+      <GiftLetterCard
+        giftEnabled={letter.giftEnabled}
+        giftType={letter.giftType}
+        giftUrl={letter.giftUrl}
+        giftMessage={letter.giftMessage}
+      />
 
       <FeedbackSection
         letterId={letter.letterId}

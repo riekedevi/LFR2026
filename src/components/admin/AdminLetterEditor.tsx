@@ -4,6 +4,7 @@ import {
   Check,
   Copy,
   Eye,
+  Gift,
   Loader2,
   MessageCircle,
   Music,
@@ -15,10 +16,19 @@ import {
   buildLetterShareUrl,
   buildWhatsAppShareUrl,
 } from '../../lib/constants';
-import { createLetter, deleteLetter, updateLetter } from '../../lib/data';
+import {
+  createLetter,
+  deleteLetter,
+  removeVoiceNoteObject,
+  updateLetter,
+  uploadVoiceNoteForLetter,
+} from '../../lib/data';
+import { GiftLetterCard } from '../GiftLetterCard';
 import { LetterPaper } from '../LetterPaper';
 import { RichTextEditor } from '../RichTextEditor';
+import { VoiceNoteComposer, type VoiceNoteDraft } from './VoiceNoteComposer';
 import type {
+  GiftType,
   LetterRecord,
   LetterStatus,
   MusicTrackRecord,
@@ -67,6 +77,24 @@ export function AdminLetterEditor({
   const [musicTrackIds, setMusicTrackIds] = React.useState<string[]>(
     editingLetter?.musicTrackIds || []
   );
+  const [giftEnabled, setGiftEnabled] = React.useState<boolean>(
+    editingLetter?.giftEnabled ?? false
+  );
+  const [giftType, setGiftType] = React.useState<GiftType>(
+    editingLetter?.giftType && editingLetter.giftType !== 'none'
+      ? editingLetter.giftType
+      : 'shopeepay'
+  );
+  const [giftUrl, setGiftUrl] = React.useState<string>(editingLetter?.giftUrl || '');
+  const [giftMessage, setGiftMessage] = React.useState<string>(
+    editingLetter?.giftMessage || ''
+  );
+  const [voiceNoteDraft, setVoiceNoteDraft] = React.useState<VoiceNoteDraft>({
+    pendingFile: null,
+    pendingDurationSec: 0,
+    removeExisting: false,
+  });
+  const [uploadPct, setUploadPct] = React.useState(0);
 
   const [tab, setTab] = React.useState<'write' | 'preview'>('write');
   const [saving, setSaving] = React.useState(false);
@@ -86,6 +114,16 @@ export function AdminLetterEditor({
     setStatus(editingLetter?.status || 'draft');
     setMusicEnabled(editingLetter?.musicEnabled ?? false);
     setMusicTrackIds(editingLetter?.musicTrackIds || []);
+    setGiftEnabled(editingLetter?.giftEnabled ?? false);
+    setGiftType(
+      editingLetter?.giftType && editingLetter.giftType !== 'none'
+        ? editingLetter.giftType
+        : 'shopeepay'
+    );
+    setGiftUrl(editingLetter?.giftUrl || '');
+    setGiftMessage(editingLetter?.giftMessage || '');
+    setVoiceNoteDraft({ pendingFile: null, pendingDurationSec: 0, removeExisting: false });
+    setUploadPct(0);
     setSavedNotice(null);
     setErrorMsg('');
     setTab('write');
@@ -107,10 +145,22 @@ export function AdminLetterEditor({
       setErrorMsg('Please enter a recipient name.');
       return;
     }
+    if (giftEnabled) {
+      const trimmedGiftUrl = giftUrl.trim();
+      if (!trimmedGiftUrl) {
+        setErrorMsg('Please paste your ShopeePay or DANA Kaget link, or turn off Gift Letter.');
+        return;
+      }
+      if (!trimmedGiftUrl.startsWith('https://')) {
+        setErrorMsg('Gift link must start with https://');
+        return;
+      }
+    }
 
     setSaving(true);
+    setUploadPct(0);
     try {
-      const payload = {
+      const basePayload = {
         recipientName,
         senderName: senderName.trim() || 'Rieke Devi',
         letterTitle,
@@ -120,26 +170,90 @@ export function AdminLetterEditor({
         status: targetStatus,
         musicEnabled,
         musicTrackIds,
+        giftEnabled,
+        giftType: giftEnabled ? giftType : ('none' as GiftType),
+        giftUrl: giftEnabled ? giftUrl.trim() : '',
+        giftMessage: giftEnabled ? giftMessage.trim() : '',
       };
       setStatus(targetStatus);
 
       if (editingLetter) {
-        await updateLetter(editingLetter.letterId, editingLetter, payload);
-        const updated: LetterRecord = {
-          ...editingLetter,
-          ...payload,
+        let nextVnUrl = editingLetter.voiceNoteUrl || '';
+        let nextVnPath = editingLetter.voiceNoteStoragePath || '';
+        let nextVnDur = editingLetter.voiceNoteDurationSec || 0;
+        const oldPathToRemove =
+          (voiceNoteDraft.pendingFile || voiceNoteDraft.removeExisting) && nextVnPath
+            ? nextVnPath
+            : '';
+
+        if (voiceNoteDraft.pendingFile) {
+          const uploaded = await uploadVoiceNoteForLetter(
+            editingLetter.letterId,
+            voiceNoteDraft.pendingFile,
+            setUploadPct
+          );
+          nextVnUrl = uploaded.url;
+          nextVnPath = uploaded.storagePath;
+          nextVnDur = voiceNoteDraft.pendingDurationSec;
+        } else if (voiceNoteDraft.removeExisting) {
+          nextVnUrl = '';
+          nextVnPath = '';
+          nextVnDur = 0;
+        }
+
+        const fullPayload = {
+          ...basePayload,
+          voiceNoteUrl: nextVnUrl,
+          voiceNoteStoragePath: nextVnPath,
+          voiceNoteDurationSec: nextVnDur,
         };
+        await updateLetter(editingLetter.letterId, editingLetter, fullPayload);
+        if (oldPathToRemove && oldPathToRemove !== nextVnPath) {
+          await removeVoiceNoteObject(oldPathToRemove);
+        }
+        const updated: LetterRecord = { ...editingLetter, ...fullPayload };
+        setVoiceNoteDraft({ pendingFile: null, pendingDurationSec: 0, removeExisting: false });
         setSavedNotice(updated);
         await onSaved(updated);
       } else {
-        const created = await createLetter(payload);
-        setSavedNotice(created);
-        await onSaved(created);
+        const created = await createLetter({
+          ...basePayload,
+          voiceNoteUrl: '',
+          voiceNoteStoragePath: '',
+          voiceNoteDurationSec: 0,
+        });
+        let finalRecord = created;
+        if (voiceNoteDraft.pendingFile) {
+          const uploaded = await uploadVoiceNoteForLetter(
+            created.letterId,
+            voiceNoteDraft.pendingFile,
+            setUploadPct
+          );
+          const vnPayload = {
+            ...basePayload,
+            voiceNoteUrl: uploaded.url,
+            voiceNoteStoragePath: uploaded.storagePath,
+            voiceNoteDurationSec: voiceNoteDraft.pendingDurationSec,
+          };
+          await updateLetter(created.letterId, created, vnPayload);
+          finalRecord = { ...created, ...vnPayload };
+        }
+        setVoiceNoteDraft({ pendingFile: null, pendingDurationSec: 0, removeExisting: false });
+        setSavedNotice(finalRecord);
+        await onSaved(finalRecord);
       }
-    } catch {
-      setErrorMsg('Could not save this letter. Please check your connection and try again.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('storage/unauthorized') || msg.includes('permission')) {
+        setErrorMsg(
+          'Voice note upload was blocked by Firebase Storage permissions. Ensure Storage is enabled and updated storage.rules are applied.'
+        );
+      } else {
+        setErrorMsg('Could not save this letter. Please check your connection and try again.');
+      }
     } finally {
       setSaving(false);
+      setUploadPct(0);
     }
   };
 
@@ -269,6 +383,13 @@ export function AdminLetterEditor({
               createdAt: editingLetter?.createdAt ?? null,
               publishedAt: editingLetter?.publishedAt ?? null,
             }}
+            previewMode
+          />
+          <GiftLetterCard
+            giftEnabled={giftEnabled}
+            giftType={giftType}
+            giftUrl={giftUrl}
+            giftMessage={giftMessage}
             previewMode
           />
         </div>
@@ -441,6 +562,123 @@ export function AdminLetterEditor({
               )
             ) : null}
           </div>
+
+          {/* Optional Gift Letter Section */}
+          <div className="pt-5 border-t border-[#F2C9D6] space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium text-[#4A2230] flex items-center gap-2">
+                  <Gift className="w-4 h-4 text-[#C95B7E]" />
+                  Gift Letter <span className="text-xs font-normal text-[#9E6678]">(optional)</span>
+                </p>
+                <p className="text-xs text-[#9E6678] mt-0.5">
+                  Attach a ShopeePay or DANA Kaget link. If turned off, nothing gift-related appears to the recipient.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs text-[#4A2230] cursor-pointer select-none whitespace-nowrap shrink-0">
+                <input
+                  type="checkbox"
+                  checked={giftEnabled}
+                  onChange={(e) => setGiftEnabled(e.target.checked)}
+                  className="accent-[#C95B7E] w-4 h-4"
+                />
+                Include gift
+              </label>
+            </div>
+
+            {giftEnabled ? (
+              <div className="bg-[#FDF2F4]/80 border border-[#F2C9D6] rounded-[2px] p-4 sm:p-5 space-y-4">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.14em] text-[#7E4A5B] mb-2">
+                    Gift Type
+                  </p>
+                  <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#F9DCE5] rounded-sm">
+                    {([
+                      ['shopeepay', 'ShopeePay'],
+                      ['dana_kaget', 'DANA Kaget'],
+                      ['other', 'Other Link'],
+                    ] as const).map(([val, label]) => (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setGiftType(val)}
+                        className={`px-3.5 py-1.5 text-xs font-medium rounded-[2px] transition-colors ${
+                          giftType === val
+                            ? 'bg-[#FFF7F9] text-[#4A2230] shadow-sm'
+                            : 'text-[#7E4A5B] hover:text-[#4A2230]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="ed-gift-url"
+                    className="block text-xs uppercase tracking-[0.14em] text-[#7E4A5B] mb-1.5"
+                  >
+                    {giftType === 'shopeepay'
+                      ? 'ShopeePay Link'
+                      : giftType === 'dana_kaget'
+                      ? 'DANA Kaget Link'
+                      : 'Gift URL'}{' '}
+                    <span className="text-[#C95B7E]">*</span>
+                  </label>
+                  <input
+                    id="ed-gift-url"
+                    type="url"
+                    maxLength={LIMITS.giftUrlMax}
+                    value={giftUrl}
+                    onChange={(e) => setGiftUrl(e.target.value)}
+                    placeholder="https://..."
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#FFF7F9] border border-[#EAB8C7] rounded-[2px] text-[#4A2230] placeholder:text-[#B88696] focus:outline-none focus:border-[#C95B7E]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="ed-gift-msg"
+                    className="block text-xs uppercase tracking-[0.14em] text-[#7E4A5B] mb-1.5"
+                  >
+                    Short Gift Note{' '}
+                    <span className="normal-case tracking-normal text-[#9E6678]">(optional)</span>
+                  </label>
+                  <input
+                    id="ed-gift-msg"
+                    type="text"
+                    maxLength={LIMITS.giftMessageMax}
+                    value={giftMessage}
+                    onChange={(e) => setGiftMessage(e.target.value)}
+                    placeholder="Semoga sedikit ini bisa bikin harimu makin manis ya!"
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#FFF7F9] border border-[#EAB8C7] rounded-[2px] text-[#4A2230] placeholder:text-[#B88696] focus:outline-none focus:border-[#C95B7E]"
+                  />
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <VoiceNoteComposer
+            existingUrl={editingLetter?.voiceNoteUrl}
+            existingDurationSec={editingLetter?.voiceNoteDurationSec}
+            draft={voiceNoteDraft}
+            onChange={setVoiceNoteDraft}
+          />
+
+          {saving && uploadPct > 0 && uploadPct < 100 ? (
+            <div className="space-y-1.5">
+              <div className="h-1.5 bg-[#F2C9D6] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#C95B7E] transition-all duration-200"
+                  style={{ width: `${uploadPct}%` }}
+                />
+              </div>
+              <p className="text-xs text-[#9E6678] tabular-nums">
+                Uploading voice note... {uploadPct}%
+              </p>
+            </div>
+          ) : null}
 
           {/* Save / Publish Footer */}
           <div className="pt-6 border-t border-[#F2C9D6] flex flex-wrap items-center justify-between gap-4">

@@ -1,6 +1,6 @@
 {
   "name": "Dear 2026 by Rieke",
   "description": "A little letter before 2027 begins. Personal year-end digital stationery created by Rieke Devi.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

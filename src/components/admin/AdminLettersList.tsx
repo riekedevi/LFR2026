@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  GIFT_TYPE_LABELS,
   buildLetterShareUrl,
   buildWhatsAppShareUrl,
   formatDateTime,
@@ -212,6 +213,20 @@ export function AdminLettersList({
                         <>
                           <span className="mx-2" aria-hidden="true">·</span>
                           <span className="text-[#3D6B52]">Sent</span>
+                        </>
+                      ) : null}
+                      {letter.giftEnabled && letter.giftUrl ? (
+                        <>
+                          <span className="mx-2" aria-hidden="true">·</span>
+                          <span className="text-[#C95B7E]">
+                            Gift: {GIFT_TYPE_LABELS[letter.giftType || 'other'] || 'Gift Link'}
+                          </span>
+                        </>
+                      ) : null}
+                      {letter.voiceNoteUrl ? (
+                        <>
+                          <span className="mx-2" aria-hidden="true">·</span>
+                          <span className="text-[#7E4A5B]">Voice note</span>
                         </>
                       ) : null}
                     </p>

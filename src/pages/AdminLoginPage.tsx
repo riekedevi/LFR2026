@@ -21,6 +21,8 @@ export function AdminLoginPage({
   const [loading, setLoading] = React.useState<'google' | 'password' | null>(null);
   const [errorMsg, setErrorMsg] = React.useState('');
 
+  const currentHost = typeof window !== 'undefined' ? window.location.hostname : 'letterfromriek2026.vercel.app';
+
   const handleGoogleSignIn = async () => {
     setErrorMsg('');
     setLoading('google');
@@ -30,8 +32,18 @@ export function AdminLoginPage({
       const code = (error as { code?: string })?.code || '';
       if (code === 'auth/popup-closed-by-user') {
         setErrorMsg('Sign-in was canceled.');
+      } else if (code === 'auth/popup-blocked') {
+        setErrorMsg('The sign-in popup was blocked by your browser. Please allow popups for this site and try again.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setErrorMsg(
+          `Domain "${currentHost}" is not yet authorized in Firebase Authentication. Add "${currentHost}" in Firebase Console → Authentication → Settings → Authorized domains, then try again.`
+        );
       } else {
-        setErrorMsg('Could not sign in with Google. Please try again.');
+        setErrorMsg(
+          code
+            ? `Could not sign in with Google (${code}). Please try again.`
+            : 'Could not sign in with Google. Please try again.'
+        );
       }
     } finally {
       setLoading(null);
@@ -50,9 +62,13 @@ export function AdminLoginPage({
       await signInWithEmailAndPassword(auth, email.trim(), password);
     } catch (error) {
       const code = (error as { code?: string })?.code || '';
-      if (code === 'auth/operation-not-allowed') {
+      if (code === 'auth/unauthorized-domain') {
         setErrorMsg(
-          'Email/Password sign-in is not yet enabled in Firebase Console. Use Google Sign-In below, or enable Email/Password under Authentication → Sign-in method.'
+          `Domain "${currentHost}" is not yet authorized in Firebase Authentication. Add "${currentHost}" in Firebase Console → Authentication → Settings → Authorized domains.`
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        setErrorMsg(
+          'Email/Password sign-in is not yet enabled in Firebase Console. Use Google Sign-In above, or enable Email/Password under Authentication → Sign-in method.'
         );
       } else if (
         code === 'auth/invalid-credential' ||
@@ -61,7 +77,11 @@ export function AdminLoginPage({
       ) {
         setErrorMsg('Incorrect email or password.');
       } else {
-        setErrorMsg('Could not sign in. Please verify your credentials and try again.');
+        setErrorMsg(
+          code
+            ? `Could not sign in (${code}). Please verify your credentials and try again.`
+            : 'Could not sign in. Please verify your credentials and try again.'
+        );
       }
     } finally {
       setLoading(null);
@@ -121,6 +141,12 @@ export function AdminLoginPage({
           </p>
         </div>
 
+        {errorMsg ? (
+          <p className="mb-5 text-xs leading-relaxed text-[#A83254] bg-[#FDE4EC] border border-[#F0B3C6] rounded-[2px] px-3.5 py-2.5 break-words">
+            {errorMsg}
+          </p>
+        ) : null}
+
         {/* Google Sign-In (pre-configured by Firebase setup) */}
         <button
           type="button"
@@ -176,12 +202,6 @@ export function AdminLoginPage({
               className="w-full px-3.5 py-2.5 text-sm bg-[#FDF2F4]/70 border border-[#EAB8C7] rounded-[2px] text-[#4A2230] placeholder:text-[#B88696] focus:outline-none focus:border-[#C95B7E]"
             />
           </div>
-
-          {errorMsg ? (
-            <p className="text-xs leading-relaxed text-[#A83254] bg-[#FDE4EC] border border-[#F0B3C6] rounded-[2px] px-3.5 py-2.5">
-              {errorMsg}
-            </p>
-          ) : null}
 
           <button
             type="submit"

@@ -38,6 +38,7 @@ import { sanitizeRichTextForSave } from './richText';
 import type {
   FeedbackRecord,
   FeedbackVisibility,
+  GiftType,
   LetterRecord,
   LetterStatus,
   ModerationStatus,
@@ -193,6 +194,25 @@ export interface LetterDraftInput {
   status: LetterStatus;
   musicEnabled: boolean;
   musicTrackIds: string[];
+  giftEnabled: boolean;
+  giftType: GiftType;
+  giftUrl: string;
+  giftMessage: string;
+  voiceNoteUrl?: string;
+  voiceNoteStoragePath?: string;
+  voiceNoteDurationSec?: number;
+}
+
+function normalizeGiftPayload(input: LetterDraftInput) {
+  const rawUrl = input.giftUrl.trim().slice(0, LIMITS.giftUrlMax);
+  const safeHttpsUrl = rawUrl.startsWith('https://') ? rawUrl : '';
+  const enabled = Boolean(input.giftEnabled && safeHttpsUrl);
+  return {
+    giftEnabled: enabled,
+    giftType: enabled ? (input.giftType === 'none' ? 'other' : input.giftType) : ('none' as GiftType),
+    giftUrl: enabled ? safeHttpsUrl : '',
+    giftMessage: input.giftMessage.trim().slice(0, LIMITS.giftMessageMax),
+  };
 }
 
 export async function createLetter(input: LetterDraftInput): Promise<LetterRecord> {
@@ -210,6 +230,7 @@ export async function createLetter(input: LetterDraftInput): Promise<LetterRecor
     0,
     LIMITS.musicTrackIdsMax
   );
+  const gift = normalizeGiftPayload(input);
 
   const payload = {
     letterId: token,
@@ -223,6 +244,14 @@ export async function createLetter(input: LetterDraftInput): Promise<LetterRecor
     status: input.status,
     musicEnabled: Boolean(input.musicEnabled),
     musicTrackIds: cleanTrackIds,
+    ...gift,
+    voiceNoteUrl: input.voiceNoteUrl?.startsWith('https://') ? input.voiceNoteUrl : '',
+    voiceNoteStoragePath: input.voiceNoteUrl?.startsWith('https://')
+      ? (input.voiceNoteStoragePath || '').slice(0, 500)
+      : '',
+    voiceNoteDurationSec: input.voiceNoteUrl?.startsWith('https://')
+      ? Math.min(Math.max(Number(input.voiceNoteDurationSec || 0), 0), 3600)
+      : 0,
     accessCount: 0,
     isSent: false,
     ownerId: uid,
@@ -254,6 +283,7 @@ export async function updateLetter(
     0,
     LIMITS.musicTrackIdsMax
   );
+  const gift = normalizeGiftPayload(input);
 
   const updates: Record<string, unknown> = {
     recipientName: input.recipientName.trim().slice(0, LIMITS.recipientNameMax),
@@ -265,6 +295,18 @@ export async function updateLetter(
     status: input.status,
     musicEnabled: Boolean(input.musicEnabled),
     musicTrackIds: cleanTrackIds,
+    ...gift,
+    ...(input.voiceNoteUrl !== undefined
+      ? {
+          voiceNoteUrl: input.voiceNoteUrl.startsWith('https://') ? input.voiceNoteUrl : '',
+          voiceNoteStoragePath: input.voiceNoteUrl.startsWith('https://')
+            ? (input.voiceNoteStoragePath || '').slice(0, 500)
+            : '',
+          voiceNoteDurationSec: input.voiceNoteUrl.startsWith('https://')
+            ? Math.min(Math.max(Number(input.voiceNoteDurationSec || 0), 0), 3600)
+            : 0,
+        }
+      : {}),
     updatedAt: serverTimestamp(),
   };
 
@@ -299,12 +341,44 @@ export async function setLetterStatus(
   }
 }
 
+export async function uploadVoiceNoteForLetter(
+  letterId: string,
+  file: File,
+  onProgress?: (pct: number) => void
+): Promise<{ url: string; storagePath: string }> {
+  const safeName = sanitizeFilename(file.name || 'voicenote.webm');
+  const storagePath = `voicenotes/${letterId}/${Date.now()}_${safeName}`;
+  const url = await uploadFileWithProgress(storagePath, file, onProgress);
+  return { url, storagePath };
+}
+
+export async function removeVoiceNoteObject(storagePath?: string): Promise<void> {
+  if (!storagePath) return;
+  try {
+    await deleteObject(ref(storage, storagePath));
+  } catch {
+    // Ignore missing object cleanup errors
+  }
+}
+
 export async function deleteLetter(letterId: string): Promise<void> {
   const path = `letters/${letterId}`;
+  let vnPath = '';
+  try {
+    const snap = await getDoc(doc(db, 'letters', letterId));
+    if (snap.exists()) {
+      vnPath = ((snap.data() as LetterRecord).voiceNoteStoragePath || '').trim();
+    }
+  } catch {
+    // Proceed with delete
+  }
   try {
     await deleteDoc(doc(db, 'letters', letterId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+  if (vnPath) {
+    await removeVoiceNoteObject(vnPath);
   }
 }
 
