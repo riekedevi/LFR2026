@@ -1,0 +1,193 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator allowlist record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Authorized admin email address."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Administrator display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        }
+      },
+      "required": ["email", "displayName", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public website branding and default letter settings.",
+      "type": "object",
+      "properties": {
+        "projectName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "websiteTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "websiteSubtitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "adminDisplayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "defaultSenderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "autoApprovePublicFeedback": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "projectName",
+        "websiteTitle",
+        "websiteSubtitle",
+        "adminDisplayName",
+        "defaultSenderName",
+        "autoApprovePublicFeedback",
+        "updatedAt"
+      ]
+    },
+    "Letter": {
+      "title": "Letter",
+      "description": "Personalized year-end letter keyed by its unpredictable uniqueShareToken.",
+      "type": "object",
+      "properties": {
+        "letterId": { "type": "string", "minLength": 16, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "uniqueShareToken": { "type": "string", "minLength": 16, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "recipientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "letterTitle": { "type": "string", "maxLength": 180 },
+        "greeting": { "type": "string", "maxLength": 200 },
+        "letterContent": { "type": "string", "maxLength": 40000 },
+        "closingMessage": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["active", "disabled", "draft"] },
+        "musicEnabled": { "type": "boolean" },
+        "musicTrackIds": { "type": "array" },
+        "accessCount": { "type": "integer" },
+        "isSent": { "type": "boolean" },
+        "sentAt": { "type": "string", "format": "date-time" },
+        "firstReadAt": { "type": "string", "format": "date-time" },
+        "lastReadAt": { "type": "string", "format": "date-time" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "publishedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "letterId",
+        "uniqueShareToken",
+        "recipientName",
+        "senderName",
+        "letterTitle",
+        "greeting",
+        "letterContent",
+        "closingMessage",
+        "status",
+        "musicEnabled",
+        "musicTrackIds",
+        "accessCount",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Feedback": {
+      "title": "Feedback",
+      "description": "Recipient feedback submission. Admin-only readable so private feedback is strictly isolated.",
+      "type": "object",
+      "properties": {
+        "feedbackId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "letterId": { "type": "string", "minLength": 16, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "recipientName": { "type": "string", "maxLength": 120 },
+        "letterTitle": { "type": "string", "maxLength": 180 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "moderationStatus": { "type": "string", "enum": ["pending", "approved", "rejected", "hidden"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "feedbackId",
+        "letterId",
+        "recipientName",
+        "letterTitle",
+        "displayName",
+        "message",
+        "visibility",
+        "moderationStatus",
+        "createdAt"
+      ]
+    },
+    "PublicFeedback": {
+      "title": "PublicFeedback",
+      "description": "Sanitized approved public feedback displayed on Words Left Behind.",
+      "type": "object",
+      "properties": {
+        "feedbackId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "approvedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["feedbackId", "displayName", "message", "createdAt", "approvedAt"]
+    },
+    "MusicTrack": {
+      "title": "MusicTrack",
+      "description": "Authorized background music track uploaded by the administrator.",
+      "type": "object",
+      "properties": {
+        "musicId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "artist": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "audioUrl": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "audioStoragePath": { "type": "string", "maxLength": 500 },
+        "coverUrl": { "type": "string", "maxLength": 2000 },
+        "coverStoragePath": { "type": "string", "maxLength": 500 },
+        "durationSec": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "musicId",
+        "title",
+        "artist",
+        "audioUrl",
+        "audioStoragePath",
+        "coverUrl",
+        "coverStoragePath",
+        "durationSec",
+        "isActive",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Allowlisted administrator accounts."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global site configuration document (/settings/site)."
+    },
+    "/letters/{letterId}": {
+      "schema": { "$ref": "#/entities/Letter" },
+      "description": "Personalized letters keyed by unpredictable share token."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/Feedback" },
+      "description": "All recipient feedback submissions (admin-read only)."
+    },
+    "/publicFeedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/PublicFeedback" },
+      "description": "Approved public testimonials shown on Words Left Behind."
+    },
+    "/music/{musicId}": {
+      "schema": { "$ref": "#/entities/MusicTrack" },
+      "description": "Uploaded audio tracks for letter soundtracks."
+    }
+  }
+}

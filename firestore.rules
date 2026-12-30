@@ -1,0 +1,453 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Helpers
+    // ---------------------------------------------------------
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidShareToken(id) {
+      return id is string && id.size() >= 16 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          request.auth.token.email is string &&
+          request.auth.token.email_verified == true &&
+          request.auth.token.email.lower() == 'riekedevif@gmail.com'
+        )
+      );
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints
+    // ---------------------------------------------------------
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+        'projectName',
+        'websiteTitle',
+        'websiteSubtitle',
+        'adminDisplayName',
+        'defaultSenderName',
+        'autoApprovePublicFeedback',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'projectName',
+        'websiteTitle',
+        'websiteSubtitle',
+        'adminDisplayName',
+        'defaultSenderName',
+        'autoApprovePublicFeedback',
+        'updatedAt'
+      ]) &&
+      data.projectName is string && data.projectName.size() >= 1 && data.projectName.size() <= 120 &&
+      data.websiteTitle is string && data.websiteTitle.size() >= 1 && data.websiteTitle.size() <= 120 &&
+      data.websiteSubtitle is string && data.websiteSubtitle.size() >= 1 && data.websiteSubtitle.size() <= 200 &&
+      data.adminDisplayName is string && data.adminDisplayName.size() >= 1 && data.adminDisplayName.size() <= 120 &&
+      data.defaultSenderName is string && data.defaultSenderName.size() >= 1 && data.defaultSenderName.size() <= 120 &&
+      data.autoApprovePublicFeedback is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidLetter(data, docId) {
+      return data.keys().hasAll([
+        'letterId',
+        'uniqueShareToken',
+        'recipientName',
+        'senderName',
+        'letterTitle',
+        'greeting',
+        'letterContent',
+        'closingMessage',
+        'status',
+        'musicEnabled',
+        'musicTrackIds',
+        'accessCount',
+        'ownerId',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'letterId',
+        'uniqueShareToken',
+        'recipientName',
+        'senderName',
+        'letterTitle',
+        'greeting',
+        'letterContent',
+        'closingMessage',
+        'status',
+        'musicEnabled',
+        'musicTrackIds',
+        'accessCount',
+        'isSent',
+        'sentAt',
+        'firstReadAt',
+        'lastReadAt',
+        'ownerId',
+        'createdAt',
+        'updatedAt',
+        'publishedAt'
+      ]) &&
+      isValidShareToken(data.letterId) &&
+      data.letterId == docId &&
+      data.uniqueShareToken == docId &&
+      data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 120 &&
+      data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120 &&
+      data.letterTitle is string && data.letterTitle.size() <= 180 &&
+      data.greeting is string && data.greeting.size() <= 200 &&
+      data.letterContent is string && data.letterContent.size() <= 40000 &&
+      data.closingMessage is string && data.closingMessage.size() <= 1000 &&
+      data.status in ['active', 'disabled', 'draft'] &&
+      data.musicEnabled is bool &&
+      data.musicTrackIds is list &&
+      data.musicTrackIds.size() <= 20 &&
+      (data.musicTrackIds.size() == 0 || data.musicTrackIds[0] is string) &&
+      data.accessCount is int && data.accessCount >= 0 &&
+      (!('isSent' in data) || data.isSent is bool) &&
+      (!('sentAt' in data) || data.sentAt == null || data.sentAt is timestamp) &&
+      (!('firstReadAt' in data) || data.firstReadAt == null || data.firstReadAt is timestamp) &&
+      (!('lastReadAt' in data) || data.lastReadAt == null || data.lastReadAt is timestamp) &&
+      data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp &&
+      (!('publishedAt' in data) || data.publishedAt == null || data.publishedAt is timestamp);
+    }
+
+    function isValidFeedback(data, docId) {
+      return data.keys().hasAll([
+        'feedbackId',
+        'letterId',
+        'recipientName',
+        'letterTitle',
+        'displayName',
+        'message',
+        'visibility',
+        'moderationStatus',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'feedbackId',
+        'letterId',
+        'recipientName',
+        'letterTitle',
+        'displayName',
+        'message',
+        'visibility',
+        'moderationStatus',
+        'createdAt'
+      ]) &&
+      isValidId(data.feedbackId) &&
+      data.feedbackId == docId &&
+      isValidShareToken(data.letterId) &&
+      data.recipientName is string && data.recipientName.size() <= 120 &&
+      data.letterTitle is string && data.letterTitle.size() <= 180 &&
+      data.displayName is string && data.displayName.size() <= 80 &&
+      data.message is string && data.message.size() >= 2 && data.message.size() <= 2000 &&
+      data.visibility in ['public', 'private'] &&
+      data.moderationStatus in ['pending', 'approved', 'rejected', 'hidden'] &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidPublicFeedback(data, docId) {
+      return data.keys().hasAll([
+        'feedbackId',
+        'displayName',
+        'message',
+        'createdAt',
+        'approvedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'feedbackId',
+        'displayName',
+        'message',
+        'createdAt',
+        'approvedAt'
+      ]) &&
+      isValidId(data.feedbackId) &&
+      data.feedbackId == docId &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+      data.message is string && data.message.size() >= 2 && data.message.size() <= 2000 &&
+      data.createdAt is timestamp &&
+      data.approvedAt is timestamp;
+    }
+
+    function isValidMusicTrack(data, docId) {
+      return data.keys().hasAll([
+        'musicId',
+        'title',
+        'artist',
+        'audioUrl',
+        'audioStoragePath',
+        'coverUrl',
+        'coverStoragePath',
+        'durationSec',
+        'isActive',
+        'ownerId',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'musicId',
+        'title',
+        'artist',
+        'audioUrl',
+        'audioStoragePath',
+        'coverUrl',
+        'coverStoragePath',
+        'durationSec',
+        'isActive',
+        'ownerId',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidId(data.musicId) &&
+      data.musicId == docId &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+      data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 120 &&
+      data.audioUrl is string && data.audioUrl.size() >= 1 && data.audioUrl.size() <= 2000 &&
+      data.audioUrl.matches('^https://.*') &&
+      data.audioStoragePath is string && data.audioStoragePath.size() <= 500 &&
+      data.coverUrl is string && data.coverUrl.size() <= 2000 &&
+      (data.coverUrl == '' || data.coverUrl.matches('^https://.*')) &&
+      data.coverStoragePath is string && data.coverStoragePath.size() <= 500 &&
+      data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 3600 &&
+      data.isActive is bool &&
+      data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Admins Allowlist
+    // ---------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(adminId);
+    }
+
+    // ---------------------------------------------------------
+    // Site Settings (/settings/site)
+    // ---------------------------------------------------------
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'site';
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'site' &&
+        isValidSiteSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'site' &&
+        isValidSiteSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'projectName',
+          'websiteTitle',
+          'websiteSubtitle',
+          'adminDisplayName',
+          'defaultSenderName',
+          'autoApprovePublicFeedback',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Letters (Keyed by unpredictable share token)
+    // Recipients can ONLY get a single active letter by exact token.
+    // Browsing/listing all letters is strictly admin-only.
+    // ---------------------------------------------------------
+    match /letters/{letterId} {
+      allow get: if isValidShareToken(letterId) && (
+        isAdmin() ||
+        (resource != null && resource.data.status == 'active')
+      );
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidShareToken(letterId) &&
+        isValidLetter(incoming(), letterId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().accessCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (!('publishedAt' in incoming()) || incoming().publishedAt == request.time);
+
+      allow update: if isValidShareToken(letterId) &&
+        isValidLetter(incoming(), letterId) &&
+        incoming().letterId == existing().letterId &&
+        incoming().uniqueShareToken == existing().uniqueShareToken &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (
+            isAdmin() &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'recipientName',
+              'senderName',
+              'letterTitle',
+              'greeting',
+              'letterContent',
+              'closingMessage',
+              'status',
+              'musicEnabled',
+              'musicTrackIds',
+              'isSent',
+              'sentAt',
+              'updatedAt',
+              'publishedAt'
+            ])
+          ) ||
+          (
+            existing().status == 'active' &&
+            incoming().accessCount == existing().accessCount + 1 &&
+            incoming().lastReadAt == request.time &&
+            (
+              (
+                (!('firstReadAt' in existing()) || existing().firstReadAt == null) &&
+                incoming().firstReadAt == request.time &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['accessCount', 'firstReadAt', 'lastReadAt'])
+              ) ||
+              (
+                'firstReadAt' in existing() &&
+                existing().firstReadAt != null &&
+                incoming().firstReadAt == existing().firstReadAt &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['accessCount', 'lastReadAt'])
+              )
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && isValidShareToken(letterId);
+    }
+
+    // ---------------------------------------------------------
+    // Feedback (Private & Pending — ADMIN-ONLY READ)
+    // Public recipients can create feedback ONLY for an active letter
+    // with moderationStatus forced to 'pending'.
+    // ---------------------------------------------------------
+    match /feedback/{feedbackId} {
+      allow get: if isValidId(feedbackId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(feedbackId) &&
+        isValidFeedback(incoming(), feedbackId) &&
+        incoming().moderationStatus == 'pending' &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/letters/$(incoming().letterId)) &&
+        get(/databases/$(database)/documents/letters/$(incoming().letterId)).data.status == 'active';
+
+      allow update: if isAdmin() &&
+        isValidId(feedbackId) &&
+        isValidFeedback(incoming(), feedbackId) &&
+        incoming().feedbackId == existing().feedbackId &&
+        incoming().letterId == existing().letterId &&
+        incoming().recipientName == existing().recipientName &&
+        incoming().letterTitle == existing().letterTitle &&
+        incoming().displayName == existing().displayName &&
+        incoming().message == existing().message &&
+        incoming().visibility == existing().visibility &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['moderationStatus']);
+
+      allow delete: if isAdmin() && isValidId(feedbackId);
+    }
+
+    // ---------------------------------------------------------
+    // Public Feedback ("WORDS LEFT BEHIND" — Split Collection)
+    // Contains ONLY sanitized, admin-approved public messages.
+    // Atomically verified against /feedback/{id} visibility == 'public'.
+    // ---------------------------------------------------------
+    match /publicFeedback/{feedbackId} {
+      allow get: if isValidId(feedbackId);
+      allow list: if true;
+
+      allow create: if isAdmin() &&
+        isValidId(feedbackId) &&
+        isValidPublicFeedback(incoming(), feedbackId) &&
+        incoming().approvedAt == request.time &&
+        getAfter(/databases/$(database)/documents/feedback/$(feedbackId)).data.visibility == 'public' &&
+        getAfter(/databases/$(database)/documents/feedback/$(feedbackId)).data.moderationStatus == 'approved';
+
+      allow update: if isAdmin() &&
+        isValidId(feedbackId) &&
+        isValidPublicFeedback(incoming(), feedbackId) &&
+        incoming().feedbackId == existing().feedbackId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().approvedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'message',
+          'approvedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(feedbackId);
+    }
+
+    // ---------------------------------------------------------
+    // Music Library
+    // ---------------------------------------------------------
+    match /music/{musicId} {
+      allow get: if isValidId(musicId) && (
+        isAdmin() ||
+        (resource != null && resource.data.isActive == true)
+      );
+      allow list: if isAdmin() || resource.data.isActive == true;
+
+      allow create: if isAdmin() &&
+        isValidId(musicId) &&
+        isValidMusicTrack(incoming(), musicId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(musicId) &&
+        isValidMusicTrack(incoming(), musicId) &&
+        incoming().musicId == existing().musicId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'artist',
+          'coverUrl',
+          'coverStoragePath',
+          'isActive',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(musicId);
+    }
+  }
+}

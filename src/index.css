@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-hand: "Caveat", cursive;
+
+  --color-cream: #FDF2F4;
+  --color-paper: #FFF7F9;
+  --color-blush: #FCE4EC;
+  --color-beige: #F2C9D6;
+  --color-envelope: #FADAE4;
+  --color-envelope-deep: #EAB8C7;
+  --color-ink: #4A2230;
+  --color-ink-soft: #7E4A5B;
+  --color-ink-muted: #9E6678;
+  --color-rose: #C95B7E;
+  --color-rose-deep: #AE4768;
+  --color-rose-wash: #F7C6D6;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #FDF2F4;
+    color: #4A2230;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #C95B7E;
+    outline-offset: 2px;
+  }
+}
+
+.paper-surface {
+  background-color: #FFF7F9;
+  background-image:
+    linear-gradient(180deg, rgba(253, 242, 244, 0.72) 0%, rgba(255, 245, 248, 0.90) 30%, rgba(255, 247, 249, 0.94) 100%),
+    url('/src/assets/images/paper_grain_texture_1798634245160.jpg');
+  background-size: cover;
+  background-position: center;
+}
+
+.envelope-perspective {
+  perspective: 1400px;
+}
+
+.envelope-flap {
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  transition: transform 850ms cubic-bezier(0.22, 1, 0.36, 1), opacity 400ms ease;
+}
+
+.envelope-flap-open {
+  transform: rotateX(-178deg);
+}
+
+.envelope-letter-sheet {
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1) 280ms, opacity 550ms ease 220ms;
+}
+
+.envelope-letter-sheet-open {
+  transform: translateY(-58%) scale(1.02);
+  opacity: 1;
+}
+
+.envelope-seal-wrap {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
+}
+
+.envelope-seal-broken {
+  transform: translate(-50%, -50%) scale(0.86);
+  opacity: 0;
+}
+
+@keyframes fadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-rise {
+  animation: fadeRise 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes softPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-soft-pop {
+  animation: softPop 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .envelope-flap,
+  .envelope-letter-sheet,
+  .envelope-seal-wrap,
+  .animate-fade-rise,
+  .animate-soft-pop {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Editorial slider styling */
+input[type="range"].stationery-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 3px;
+  border-radius: 9999px;
+  background: #EAB8C7;
+}
+
+input[type="range"].stationery-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #C95B7E;
+  cursor: pointer;
+  border: 2px solid #FFF7F9;
+  box-shadow: 0 1px 4px rgba(130, 52, 78, 0.2);
+}
+
+input[type="range"].stationery-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #C95B7E;
+  cursor: pointer;
+  border: 2px solid #FFF7F9;
+  box-shadow: 0 1px 4px rgba(130, 52, 78, 0.2);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
