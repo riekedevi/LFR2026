@@ -2,7 +2,7 @@ import React from 'react';
 import { Loader2, Mic, Pause, Play, Square, Trash2, Upload } from 'lucide-react';
 import { LIMITS } from '../../lib/constants';
 import { sanitizeExternalUrl } from '../../lib/crypto';
-import { formatAudioTime, loadVoiceNoteBlobUrl } from '../../lib/voiceNote';
+import { formatAudioTime, formatFileSize, loadVoiceNoteBlobUrl } from '../../lib/voiceNote';
 
 export interface VoiceNoteDraft {
   pendingFile: File | null;
@@ -31,7 +31,7 @@ export function VoiceNoteComposer({
   draft,
   onChange,
   title = 'Voice Note Version',
-  description = 'Rekam langsung atau upload file audio (maks 2.5 MB) agar penerima bisa memilih Versi Ketikan atau Versi Voicenote.',
+  description = 'Rekam langsung atau upload file audio (maks 10 MB) agar penerima bisa memilih Versi Ketikan atau Versi Voicenote.',
   emptyText = 'Belum ada voice note. Jika dikosongkan, penerima hanya melihat surat versi ketikan.',
   compact = false,
 }: VoiceNoteComposerProps) {
@@ -206,7 +206,7 @@ export function VoiceNoteComposer({
           return;
         }
         if (blob.size > LIMITS.voiceNoteMaxBytes) {
-          setRecError('Ukuran rekaman melebihi batas 2.5 MB. Coba rekam lebih singkat.');
+          setRecError('Ukuran rekaman melebihi batas 10 MB. Coba rekam lebih singkat.');
           return;
         }
 
@@ -243,7 +243,7 @@ export function VoiceNoteComposer({
     if (!file) return;
     if (file.size > LIMITS.voiceNoteMaxBytes) {
       setRecError(
-        'Ukuran file voice note maksimal 2.5 MB agar cepat dibuka dan aman tersimpan. Gunakan rekaman langsung atau kompres audio.'
+        'Ukuran file voice note maksimal 10 MB agar cepat dibuka dan aman tersimpan. Gunakan rekaman langsung atau kompres audio.'
       );
       return;
     }
@@ -392,7 +392,7 @@ export function VoiceNoteComposer({
                 <p className="text-[11px] text-[#AD3865] tabular-nums">
                   {activeDuration > 0 ? formatAudioTime(activeDuration) : 'Audio terlampir'}
                   {draft.pendingFile
-                    ? ` · ${Math.max(1, Math.round(draft.pendingFile.size / 1024))} KB`
+                    ? ` · ${formatFileSize(draft.pendingFile.size)}`
                     : ''}
                 </p>
               </div>

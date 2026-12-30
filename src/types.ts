@@ -82,6 +82,7 @@ export interface VoiceNoteRecord {
   totalChunks: number;
   totalBytes: number;
   isPublic: boolean;
+  uploadComplete?: boolean;
   createdAt?: Timestamp | null;
 }
 

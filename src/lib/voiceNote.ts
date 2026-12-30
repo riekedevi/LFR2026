@@ -9,7 +9,7 @@ import {
   serverTimestamp,
   updateDoc,
   writeBatch,
-  type WriteBatch,
+  type DocumentReference,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
 import { LIMITS } from './constants';
@@ -38,6 +38,14 @@ export function normalizeAudioMimeType(rawType?: string, fileName?: string): str
   if (lowerName.endsWith('.aac')) return 'audio/aac';
   if (lowerName.endsWith('.webm')) return 'audio/webm';
   return 'audio/webm';
+}
+
+export function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 KB';
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
 export function arrayBufferToBase64(buffer: ArrayBuffer): string {
@@ -69,7 +77,7 @@ export async function prepareVoiceNoteChunks(
     throw new Error('File audio kosong. Silakan rekam atau pilih file audio lain.');
   }
   if (file.size > LIMITS.voiceNoteMaxBytes) {
-    throw new Error('Ukuran voice note maksimal 2.5 MB (rekam langsung biar ukurannya pas & jernih).');
+    throw new Error('Ukuran file voice note maksimal 10 MB. Coba kompres atau rekam lebih singkat.');
   }
 
   const buffer = await file.arrayBuffer();
@@ -80,7 +88,7 @@ export async function prepareVoiceNoteChunks(
   }
 
   if (chunks.length === 0 || chunks.length > LIMITS.voiceNoteMaxChunks) {
-    throw new Error('Voice note terlalu besar untuk disimpan. Coba rekam lebih singkat.');
+    throw new Error('Ukuran voice note melebihi batas 10 MB. Coba gunakan file lebih kecil.');
   }
 
   const mimeType = normalizeAudioMimeType(file.type, file.name);
@@ -100,58 +108,188 @@ export async function prepareVoiceNoteChunks(
 }
 
 /**
- * Adds voice note metadata + chunk docs into an existing WriteBatch so
- * creation is 100% atomic with its parent feedback or letter save.
- */
-export function stageVoiceNoteInBatch(
-  batch: WriteBatch,
-  encoded: EncodedVoiceNote,
-  ownerType: 'letter' | 'feedback',
-  refId: string,
-  isPublic: boolean
-): void {
-  const metaRef = doc(db, 'voiceNotes', encoded.voiceNoteId);
-  batch.set(metaRef, {
-    voiceNoteId: encoded.voiceNoteId,
-    ownerType,
-    refId,
-    mimeType: encoded.mimeType,
-    durationSec: encoded.durationSec,
-    totalChunks: encoded.totalChunks,
-    totalBytes: encoded.totalBytes,
-    isPublic,
-    createdAt: serverTimestamp(),
-  });
-
-  encoded.chunks.forEach((data, index) => {
-    const chunkRef = doc(db, 'voiceNotes', encoded.voiceNoteId, 'chunks', String(index));
-    batch.set(chunkRef, {
-      index,
-      data,
-    });
-  });
-}
-
-/**
- * Saves an admin letter voice note directly into Firestore chunks (zero Firebase Storage dependency).
+ * Saves an admin letter voice note in safe sequential batches (<= 4 chunks / ~2.4 MB per batch)
+ * so files up to 10 MB never hit Firestore's 10 MiB single-batch payload limit.
+ * Only flips uploadComplete/isPublic after EVERY chunk succeeds.
  */
 export async function saveLetterVoiceNote(
   letterId: string,
   file: File,
   durationSec: number,
-  isPublic: boolean,
+  isPublicWhenComplete: boolean,
   onProgress?: (pct: number) => void
 ): Promise<EncodedVoiceNote> {
-  onProgress?.(15);
+  onProgress?.(5);
   const encoded = await prepareVoiceNoteChunks(file, durationSec);
-  onProgress?.(40);
+  onProgress?.(12);
+
+  const metaRef = doc(db, 'voiceNotes', encoded.voiceNoteId);
   const path = `voiceNotes/${encoded.voiceNoteId}`;
+  const batchSize = LIMITS.voiceNoteBatchChunks;
+
   try {
-    const batch = writeBatch(db);
-    stageVoiceNoteInBatch(batch, encoded, 'letter', letterId, isPublic);
-    await batch.commit();
+    // Small voice note fits easily in 1 atomic batch
+    if (encoded.totalChunks <= batchSize) {
+      const batch = writeBatch(db);
+      batch.set(metaRef, {
+        voiceNoteId: encoded.voiceNoteId,
+        ownerType: 'letter',
+        refId: letterId,
+        mimeType: encoded.mimeType,
+        durationSec: encoded.durationSec,
+        totalChunks: encoded.totalChunks,
+        totalBytes: encoded.totalBytes,
+        isPublic: isPublicWhenComplete,
+        uploadComplete: true,
+        createdAt: serverTimestamp(),
+      });
+      encoded.chunks.forEach((data, index) => {
+        batch.set(doc(db, 'voiceNotes', encoded.voiceNoteId, 'chunks', String(index)), {
+          index,
+          data,
+        });
+      });
+      await batch.commit();
+      onProgress?.(100);
+      return encoded;
+    }
+
+    // Large voice note (up to 10 MB): create metadata first (unpublished), then stream chunk batches
+    const firstBatch = writeBatch(db);
+    firstBatch.set(metaRef, {
+      voiceNoteId: encoded.voiceNoteId,
+      ownerType: 'letter',
+      refId: letterId,
+      mimeType: encoded.mimeType,
+      durationSec: encoded.durationSec,
+      totalChunks: encoded.totalChunks,
+      totalBytes: encoded.totalBytes,
+      isPublic: false,
+      uploadComplete: false,
+      createdAt: serverTimestamp(),
+    });
+    const firstSlice = encoded.chunks.slice(0, batchSize);
+    firstSlice.forEach((data, idx) => {
+      firstBatch.set(doc(db, 'voiceNotes', encoded.voiceNoteId, 'chunks', String(idx)), {
+        index: idx,
+        data,
+      });
+    });
+    await firstBatch.commit();
+    onProgress?.(Math.min(92, Math.round(12 + (firstSlice.length / encoded.totalChunks) * 80)));
+
+    for (let start = batchSize; start < encoded.totalChunks; start += batchSize) {
+      const end = Math.min(start + batchSize, encoded.totalChunks);
+      const chunkBatch = writeBatch(db);
+      for (let i = start; i < end; i++) {
+        chunkBatch.set(doc(db, 'voiceNotes', encoded.voiceNoteId, 'chunks', String(i)), {
+          index: i,
+          data: encoded.chunks[i],
+        });
+      }
+      if (end === encoded.totalChunks) {
+        chunkBatch.update(metaRef, {
+          uploadComplete: true,
+          isPublic: isPublicWhenComplete,
+        });
+      }
+      await chunkBatch.commit();
+      onProgress?.(Math.min(99, Math.round(12 + (end / encoded.totalChunks) * 86)));
+    }
+
     onProgress?.(100);
     return encoded;
+  } catch (error) {
+    // Clean up any partial chunks so nothing orphaned stays behind
+    await deleteVoiceNoteRecord(encoded.voiceNoteId);
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+/**
+ * Atomically submits a recipient feedback doc + chunked voice note (up to 10 MB).
+ * For small recordings (<= 3 chunks) uses a single atomic batch.
+ * For larger files uses sequential batches locked with one-way uploadComplete: true.
+ */
+export async function saveFeedbackWithVoiceNote(
+  feedbackRef: DocumentReference,
+  feedbackPayload: Record<string, unknown>,
+  encoded: EncodedVoiceNote,
+  onProgress?: (pct: number) => void
+): Promise<void> {
+  const metaRef = doc(db, 'voiceNotes', encoded.voiceNoteId);
+  const path = `voiceNotes/${encoded.voiceNoteId}`;
+  const batchSize = LIMITS.voiceNoteBatchChunks;
+
+  try {
+    if (encoded.totalChunks <= 3) {
+      const batch = writeBatch(db);
+      batch.set(feedbackRef, feedbackPayload);
+      batch.set(metaRef, {
+        voiceNoteId: encoded.voiceNoteId,
+        ownerType: 'feedback',
+        refId: feedbackRef.id,
+        mimeType: encoded.mimeType,
+        durationSec: encoded.durationSec,
+        totalChunks: encoded.totalChunks,
+        totalBytes: encoded.totalBytes,
+        isPublic: false,
+        uploadComplete: true,
+        createdAt: serverTimestamp(),
+      });
+      encoded.chunks.forEach((data, index) => {
+        batch.set(doc(db, 'voiceNotes', encoded.voiceNoteId, 'chunks', String(index)), {
+          index,
+          data,
+        });
+      });
+      await batch.commit();
+      onProgress?.(100);
+      return;
+    }
+
+    // Batch 0: feedback + metadata (uploadComplete: false) + first 3 chunks
+    const initialCount = 3;
+    const firstBatch = writeBatch(db);
+    firstBatch.set(feedbackRef, feedbackPayload);
+    firstBatch.set(metaRef, {
+      voiceNoteId: encoded.voiceNoteId,
+      ownerType: 'feedback',
+      refId: feedbackRef.id,
+      mimeType: encoded.mimeType,
+      durationSec: encoded.durationSec,
+      totalChunks: encoded.totalChunks,
+      totalBytes: encoded.totalBytes,
+      isPublic: false,
+      uploadComplete: false,
+      createdAt: serverTimestamp(),
+    });
+    for (let i = 0; i < initialCount; i++) {
+      firstBatch.set(doc(db, 'voiceNotes', encoded.voiceNoteId, 'chunks', String(i)), {
+        index: i,
+        data: encoded.chunks[i],
+      });
+    }
+    await firstBatch.commit();
+    onProgress?.(Math.min(92, Math.round(10 + (initialCount / encoded.totalChunks) * 82)));
+
+    // Subsequent batches: up to 4 chunks each, final batch locks uploadComplete = true
+    for (let start = initialCount; start < encoded.totalChunks; start += batchSize) {
+      const end = Math.min(start + batchSize, encoded.totalChunks);
+      const chunkBatch = writeBatch(db);
+      for (let i = start; i < end; i++) {
+        chunkBatch.set(doc(db, 'voiceNotes', encoded.voiceNoteId, 'chunks', String(i)), {
+          index: i,
+          data: encoded.chunks[i],
+        });
+      }
+      if (end === encoded.totalChunks) {
+        chunkBatch.update(metaRef, { uploadComplete: true });
+      }
+      await chunkBatch.commit();
+      onProgress?.(Math.min(99, Math.round(10 + (end / encoded.totalChunks) * 88)));
+    }
+    onProgress?.(100);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -173,10 +311,13 @@ export async function deleteVoiceNoteRecord(voiceNoteId?: string): Promise<void>
   if (!voiceNoteId) return;
   try {
     const chunksSnap = await getDocs(collection(db, 'voiceNotes', voiceNoteId, 'chunks'));
-    const batch = writeBatch(db);
-    chunksSnap.docs.forEach((d) => batch.delete(d.ref));
-    batch.delete(doc(db, 'voiceNotes', voiceNoteId));
-    await batch.commit();
+    const docs = chunksSnap.docs;
+    for (let i = 0; i < docs.length; i += 400) {
+      const batch = writeBatch(db);
+      docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+    }
+    await deleteDoc(doc(db, 'voiceNotes', voiceNoteId));
   } catch {
     try {
       await deleteDoc(doc(db, 'voiceNotes', voiceNoteId));

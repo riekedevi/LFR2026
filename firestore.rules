@@ -32,6 +32,10 @@ service cloud.firestore {
       return id is string && id.size() >= 16 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_-]+$');
     }
 
+    function isValidChunkIndex(chunkIndex) {
+      return chunkIndex is string && chunkIndex.matches('^([0-9]|1[0-9]|2[0-4])$');
+    }
+
     function isAdmin() {
       return isSignedIn() && (
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
@@ -196,7 +200,7 @@ service cloud.firestore {
         ('voiceNoteId' in data && data.voiceNoteId is string && isValidShareToken(data.voiceNoteId))
       ) &&
       (!('voiceNoteId' in data) || (data.voiceNoteId is string && (data.voiceNoteId == '' || isValidShareToken(data.voiceNoteId)))) &&
-      (!('voiceNoteDurationSec' in data) || (data.voiceNoteDurationSec is number && data.voiceNoteDurationSec >= 0 && data.voiceNoteDurationSec <= 900)) &&
+      (!('voiceNoteDurationSec' in data) || (data.voiceNoteDurationSec is number && data.voiceNoteDurationSec >= 0 && data.voiceNoteDurationSec <= 1800)) &&
       (!('voiceNoteMimeType' in data) || (data.voiceNoteMimeType is string && data.voiceNoteMimeType.size() <= 80 && (data.voiceNoteMimeType == '' || data.voiceNoteMimeType.matches('^audio/.*')))) &&
       data.visibility in ['public', 'private'] &&
       data.moderationStatus in ['pending', 'approved', 'rejected', 'hidden'] &&
@@ -230,7 +234,7 @@ service cloud.firestore {
         ('voiceNoteId' in data && data.voiceNoteId is string && isValidShareToken(data.voiceNoteId))
       ) &&
       (!('voiceNoteId' in data) || (data.voiceNoteId is string && (data.voiceNoteId == '' || isValidShareToken(data.voiceNoteId)))) &&
-      (!('voiceNoteDurationSec' in data) || (data.voiceNoteDurationSec is number && data.voiceNoteDurationSec >= 0 && data.voiceNoteDurationSec <= 900)) &&
+      (!('voiceNoteDurationSec' in data) || (data.voiceNoteDurationSec is number && data.voiceNoteDurationSec >= 0 && data.voiceNoteDurationSec <= 1800)) &&
       (!('voiceNoteMimeType' in data) || (data.voiceNoteMimeType is string && data.voiceNoteMimeType.size() <= 80 && (data.voiceNoteMimeType == '' || data.voiceNoteMimeType.matches('^audio/.*')))) &&
       data.createdAt is timestamp &&
       data.approvedAt is timestamp;
@@ -257,6 +261,7 @@ service cloud.firestore {
         'totalChunks',
         'totalBytes',
         'isPublic',
+        'uploadComplete',
         'createdAt'
       ]) &&
       isValidShareToken(data.voiceNoteId) &&
@@ -265,22 +270,23 @@ service cloud.firestore {
       isValidId(data.refId) &&
       data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 80 &&
       data.mimeType.matches('^audio/.*') &&
-      data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 900 &&
-      data.totalChunks is int && data.totalChunks >= 1 && data.totalChunks <= 8 &&
-      data.totalBytes is int && data.totalBytes >= 1 && data.totalBytes <= 2600000 &&
+      data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 1800 &&
+      data.totalChunks is int && data.totalChunks >= 1 && data.totalChunks <= 25 &&
+      data.totalBytes is int && data.totalBytes >= 1 && data.totalBytes <= 10485760 &&
       data.isPublic is bool &&
+      (!('uploadComplete' in data) || data.uploadComplete is bool) &&
       data.createdAt is timestamp;
     }
 
     function isValidVoiceNoteChunk(data, chunkIndex) {
       return data.keys().hasAll(['index', 'data']) &&
       data.keys().hasOnly(['index', 'data']) &&
-      chunkIndex.matches('^[0-7]$') &&
+      isValidChunkIndex(chunkIndex) &&
       data.index is int &&
       data.index == int(chunkIndex) &&
       data.data is string &&
       data.data.size() >= 1 &&
-      data.data.size() <= 500000;
+      data.data.size() <= 650000;
     }
 
     function isValidMusicTrack(data, docId) {
@@ -512,9 +518,9 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------
-    // Voice Notes (Firestore Chunked Audio Storage)
+    // Voice Notes (Firestore Multi-Batch Chunked Audio up to 10 MB)
     // Private/pending feedback audio is strictly admin-only.
-    // Letter voice notes are readable only when isPublic == true (active letter).
+    // Letter voice notes are readable only when isPublic == true.
     // ---------------------------------------------------------
     match /voiceNotes/{voiceNoteId} {
       allow get: if isValidShareToken(voiceNoteId) && (
@@ -539,8 +545,7 @@ service cloud.firestore {
           )
         );
 
-      allow update: if isAdmin() &&
-        isValidShareToken(voiceNoteId) &&
+      allow update: if isValidShareToken(voiceNoteId) &&
         isValidVoiceNote(incoming(), voiceNoteId) &&
         incoming().voiceNoteId == existing().voiceNoteId &&
         incoming().ownerType == existing().ownerType &&
@@ -549,13 +554,25 @@ service cloud.firestore {
         incoming().totalChunks == existing().totalChunks &&
         incoming().totalBytes == existing().totalBytes &&
         incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['isPublic']);
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['isPublic', 'uploadComplete'])
+          ) ||
+          (
+            existing().ownerType == 'feedback' &&
+            existing().isPublic == false &&
+            existing().uploadComplete == false &&
+            incoming().uploadComplete == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['uploadComplete'])
+          )
+        );
 
       allow delete: if isAdmin() && isValidShareToken(voiceNoteId);
 
       match /chunks/{chunkIndex} {
         allow get: if isValidShareToken(voiceNoteId) &&
-          chunkIndex.matches('^[0-7]$') &&
+          isValidChunkIndex(chunkIndex) &&
           (
             isAdmin() ||
             get(/databases/$(database)/documents/voiceNotes/$(voiceNoteId)).data.isPublic == true
@@ -570,14 +587,22 @@ service cloud.firestore {
             (
               !exists(/databases/$(database)/documents/voiceNotes/$(voiceNoteId)) &&
               getAfter(/databases/$(database)/documents/voiceNotes/$(voiceNoteId)).data.ownerType == 'feedback' &&
-              getAfter(/databases/$(database)/documents/voiceNotes/$(voiceNoteId)).data.isPublic == false
+              getAfter(/databases/$(database)/documents/voiceNotes/$(voiceNoteId)).data.isPublic == false &&
+              int(chunkIndex) < getAfter(/databases/$(database)/documents/voiceNotes/$(voiceNoteId)).data.totalChunks
+            ) ||
+            (
+              exists(/databases/$(database)/documents/voiceNotes/$(voiceNoteId)) &&
+              get(/databases/$(database)/documents/voiceNotes/$(voiceNoteId)).data.ownerType == 'feedback' &&
+              get(/databases/$(database)/documents/voiceNotes/$(voiceNoteId)).data.isPublic == false &&
+              get(/databases/$(database)/documents/voiceNotes/$(voiceNoteId)).data.uploadComplete == false &&
+              int(chunkIndex) < get(/databases/$(database)/documents/voiceNotes/$(voiceNoteId)).data.totalChunks
             )
           );
 
         allow update: if false;
         allow delete: if isAdmin() &&
           isValidShareToken(voiceNoteId) &&
-          chunkIndex.matches('^[0-7]$');
+          isValidChunkIndex(chunkIndex);
       }
     }
 

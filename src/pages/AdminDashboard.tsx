@@ -278,7 +278,8 @@ export function AdminDashboard({
               settings={settings}
               tracks={tracks}
               editingLetter={editingLetter}
-              onSaved={async () => {
+              onSaved={async (saved) => {
+                setEditingLetter(saved);
                 await loadAll();
               }}
               onDeleted={async () => {

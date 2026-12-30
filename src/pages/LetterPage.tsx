@@ -11,6 +11,7 @@ import {
   incrementLetterAccessCount,
   listActiveMusicTracksByIds,
 } from '../lib/data';
+import { formatAudioTime } from '../lib/voiceNote';
 import type { LetterRecord, MusicTrackRecord, SiteSettings } from '../types';
 
 interface LetterPageProps {
@@ -200,16 +201,28 @@ export function LetterPage({ token, settings, onNavigate }: LetterPageProps) {
             </button>
           </div>
           {letterMode === 'written' ? (
-            <p className="text-xs text-[#872249]">
-              Surat ini juga ada versi suaranya —{' '}
-              <button
-                type="button"
-                onClick={() => setLetterMode('voicenote')}
-                className="font-medium text-[#F51B6E] underline underline-offset-2 hover:text-[#D1125C]"
-              >
-                dengarkan voicenote
-              </button>
-            </p>
+            <button
+              type="button"
+              onClick={() => setLetterMode('voicenote')}
+              className="w-full max-w-md mx-auto flex items-center justify-between gap-3 px-4 py-3 bg-[#FFD4E5]/85 hover:bg-[#FFC4DC] border border-[#FF70A6] rounded-[2px] text-left transition-colors group"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-full bg-[#F51B6E] text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                  <Mic className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-medium text-[#4A0D25] truncate">
+                    Dengarkan Voicenote dari Rieke
+                  </p>
+                  <p className="text-[11px] text-[#872249] tabular-nums">
+                    {letter.voiceNoteDurationSec && letter.voiceNoteDurationSec > 0
+                      ? `Durasi ${formatAudioTime(letter.voiceNoteDurationSec)} · Klik untuk memutar`
+                      : 'Klik di sini untuk versi suara'}
+                  </p>
+                </div>
+              </div>
+              <span className="text-xs font-medium text-[#F51B6E] shrink-0">Putar</span>
+            </button>
           ) : null}
         </div>
       ) : null}

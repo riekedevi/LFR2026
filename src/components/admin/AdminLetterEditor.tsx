@@ -121,7 +121,13 @@ export function AdminLetterEditor({
   const [savedNotice, setSavedNotice] = React.useState<LetterRecord | null>(null);
   const [copied, setCopied] = React.useState(false);
 
+  const justSavedIdRef = React.useRef<string | null>(null);
+
   React.useEffect(() => {
+    if (editingLetter?.letterId && justSavedIdRef.current === editingLetter.letterId) {
+      justSavedIdRef.current = null;
+      return;
+    }
     setRecipientName(editingLetter?.recipientName || '');
     setSenderName(editingLetter?.senderName || settings.defaultSenderName || 'Rieke Devi');
     setLetterTitle(editingLetter?.letterTitle || '');
@@ -246,6 +252,7 @@ export function AdminLetterEditor({
           await removeVoiceNoteObject(oldPathToRemove);
         }
         const updated: LetterRecord = { ...editingLetter, ...fullPayload };
+        justSavedIdRef.current = updated.letterId;
         setVoiceNoteDraft({ pendingFile: null, pendingDurationSec: 0, removeExisting: false });
         setSavedNotice(updated);
         await onSaved(updated);
@@ -278,13 +285,14 @@ export function AdminLetterEditor({
           await updateLetter(created.letterId, created, vnPayload);
           finalRecord = { ...created, ...vnPayload };
         }
+        justSavedIdRef.current = finalRecord.letterId;
         setVoiceNoteDraft({ pendingFile: null, pendingDurationSec: 0, removeExisting: false });
         setSavedNotice(finalRecord);
         await onSaved(finalRecord);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('2.5 MB') || msg.includes('Voice note') || msg.includes('kosong')) {
+      if (msg.includes('10 MB') || msg.includes('Voice note') || msg.includes('kosong')) {
         setErrorMsg(msg);
       } else if (msg.includes('permission-denied') || msg.includes('Missing or insufficient')) {
         setErrorMsg(
@@ -373,10 +381,18 @@ export function AdminLetterEditor({
 
       {savedNotice ? (
         <div className="bg-[#EEF4F0] border border-[#CFE0D4] rounded-[2px] px-5 py-4 space-y-3">
-          <p className="text-sm text-[#4A0D25]">
-            Letter for <strong>{savedNotice.recipientName}</strong> saved as{' '}
-            <span className="capitalize font-medium">{savedNotice.status}</span>.
-          </p>
+          <div className="space-y-1">
+            <p className="text-sm text-[#4A0D25]">
+              Letter for <strong>{savedNotice.recipientName}</strong> saved as{' '}
+              <span className="capitalize font-medium">{savedNotice.status}</span>.
+            </p>
+            {savedNotice.voiceNoteId || savedNotice.voiceNoteUrl ? (
+              <p className="text-xs font-medium text-[#3D6B52] inline-flex items-center gap-1.5">
+                <Mic className="w-3.5 h-3.5" />
+                Voice note tersimpan! Tombol &ldquo;Dengarkan Voicenote dari Rieke&rdquo; sudah aktif di link penerima.
+              </p>
+            ) : null}
+          </div>
           {activeToken ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs text-[#3D6B52] bg-white/80 border border-[#CFE0D4] px-3 py-1.5 rounded-[2px] truncate max-w-full">
@@ -790,16 +806,16 @@ export function AdminLetterEditor({
             onChange={setVoiceNoteDraft}
           />
 
-          {saving && uploadPct > 0 && uploadPct < 100 ? (
+          {saving && uploadPct > 0 ? (
             <div className="space-y-1.5">
-              <div className="h-1.5 bg-[#FFADC9] rounded-full overflow-hidden">
+              <div className="h-2 bg-[#FFADC9] rounded-full overflow-hidden">
                 <div
                   className="h-full bg-[#F51B6E] transition-all duration-200"
                   style={{ width: `${uploadPct}%` }}
                 />
               </div>
-              <p className="text-xs text-[#AD3865] tabular-nums">
-                Uploading voice note... {uploadPct}%
+              <p className="text-xs font-medium text-[#872249] tabular-nums">
+                Menyimpan voice note... {uploadPct}% (jangan tutup halaman dulu yaa)
               </p>
             </div>
           ) : null}

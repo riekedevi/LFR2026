@@ -31,6 +31,7 @@ export function FeedbackSection({
   const [visibility, setVisibility] = React.useState<FeedbackVisibility>('private');
   const [honeypot, setHoneypot] = React.useState('');
   const [submitting, setSubmitting] = React.useState(false);
+  const [uploadPct, setUploadPct] = React.useState(0);
   const [submitted, setSubmitted] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState('');
 
@@ -65,6 +66,7 @@ export function FeedbackSection({
     }
 
     setSubmitting(true);
+    setUploadPct(0);
     try {
       await submitRecipientFeedback({
         letterId,
@@ -75,6 +77,7 @@ export function FeedbackSection({
         visibility,
         voiceNoteFile: voiceDraft.pendingFile,
         voiceNoteDurationSec: voiceDraft.pendingDurationSec,
+        onProgress: setUploadPct,
       });
       if (typeof sessionStorage !== 'undefined') {
         sessionStorage.setItem(lastKey, String(Date.now()));
@@ -88,13 +91,14 @@ export function FeedbackSection({
       const msg = error instanceof Error ? error.message : '';
       if (msg.includes('permission-denied') || msg.includes('Missing or insufficient')) {
         setErrorMsg('Feedback is currently unavailable for this letter.');
-      } else if (msg.includes('2.5 MB') || msg.includes('voice note') || msg.includes('kosong')) {
+      } else if (msg.includes('10 MB') || msg.includes('voice note') || msg.includes('kosong')) {
         setErrorMsg(msg);
       } else {
         setErrorMsg('Could not send your feedback right now. Please try again.');
       }
     } finally {
       setSubmitting(false);
+      setUploadPct(0);
     }
   };
 
@@ -229,7 +233,7 @@ export function FeedbackSection({
                   compact
                   draft={voiceDraft}
                   onChange={setVoiceDraft}
-                  emptyText="Tekan Rekam Voice Note untuk langsung merekam suaramu, atau Upload Audio (maks 2.5 MB)."
+                  emptyText="Tekan Rekam Voice Note untuk langsung merekam suaramu, atau Upload Audio (maks 10 MB)."
                 />
                 <div>
                   <label
@@ -347,6 +351,20 @@ export function FeedbackSection({
               </label>
             </div>
           </fieldset>
+
+          {submitting && uploadPct > 0 ? (
+            <div className="space-y-1.5">
+              <div className="h-2 bg-[#FFADC9] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#F51B6E] transition-all duration-200"
+                  style={{ width: `${uploadPct}%` }}
+                />
+              </div>
+              <p className="text-xs font-medium text-[#872249] tabular-nums">
+                Mengirim voice note... {uploadPct}%
+              </p>
+            </div>
+          ) : null}
 
           {errorMsg ? (
             <p className="text-sm text-[#C40E4D] bg-[#FFD6E6] border border-[#FF85B3] rounded-[2px] px-4 py-3">

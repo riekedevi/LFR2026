@@ -43,10 +43,11 @@ export const LIMITS = {
   websiteTitleMax: 120,
   websiteSubtitleMax: 200,
   audioMaxBytes: 25 * 1024 * 1024, // 25 MB
-  voiceNoteMaxBytes: 2500000, // 2.5 MB for reliable Firestore chunked voice notes
-  voiceNoteChunkChars: 440000, // Safely under Firestore 1 MB document limit
-  voiceNoteMaxChunks: 8,
-  voiceNoteMaxDurationSec: 900, // 15 minutes
+  voiceNoteMaxBytes: 10 * 1024 * 1024, // 10 MB
+  voiceNoteChunkChars: 600000, // ~450 KB raw binary per Firestore doc (safely under 1 MB doc limit)
+  voiceNoteMaxChunks: 25, // Supports up to 10 MB audio cleanly
+  voiceNoteBatchChunks: 4, // ~2.4 MB base64 per batch (safely under 10 MiB Firestore batch limit)
+  voiceNoteMaxDurationSec: 1800, // 30 minutes
   coverMaxBytes: 5 * 1024 * 1024, // 5 MB
   giftUrlMax: 1000,
   giftMessageMax: 300,

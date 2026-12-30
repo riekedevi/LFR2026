@@ -38,8 +38,8 @@ import { sanitizeRichTextForSave } from './richText';
 import {
   deleteVoiceNoteRecord,
   prepareVoiceNoteChunks,
+  saveFeedbackWithVoiceNote,
   setVoiceNoteVisibility,
-  stageVoiceNoteInBatch,
 } from './voiceNote';
 import type {
   FeedbackRecord,
@@ -435,6 +435,7 @@ export interface SubmitFeedbackInput {
   visibility: FeedbackVisibility;
   voiceNoteFile?: File | null;
   voiceNoteDurationSec?: number;
+  onProgress?: (pct: number) => void;
 }
 
 export async function submitRecipientFeedback(input: SubmitFeedbackInput): Promise<void> {
@@ -450,27 +451,32 @@ export async function submitRecipientFeedback(input: SubmitFeedbackInput): Promi
 
   try {
     if (input.voiceNoteFile) {
+      input.onProgress?.(5);
       const encoded = await prepareVoiceNoteChunks(
         input.voiceNoteFile,
         input.voiceNoteDurationSec || 0
       );
-      const batch = writeBatch(db);
-      batch.set(doc(db, 'feedback', feedbackId), {
-        feedbackId,
-        letterId: input.letterId,
-        recipientName: input.recipientName.trim().slice(0, LIMITS.recipientNameMax),
-        letterTitle: input.letterTitle.trim().slice(0, LIMITS.letterTitleMax),
-        displayName: cleanName,
-        message: cleanMessage,
-        voiceNoteId: encoded.voiceNoteId,
-        voiceNoteDurationSec: encoded.durationSec,
-        voiceNoteMimeType: encoded.mimeType,
-        visibility: input.visibility,
-        moderationStatus: 'pending',
-        createdAt: serverTimestamp(),
-      });
-      stageVoiceNoteInBatch(batch, encoded, 'feedback', feedbackId, false);
-      await batch.commit();
+      input.onProgress?.(12);
+      const feedbackRef = doc(db, 'feedback', feedbackId);
+      await saveFeedbackWithVoiceNote(
+        feedbackRef,
+        {
+          feedbackId,
+          letterId: input.letterId,
+          recipientName: input.recipientName.trim().slice(0, LIMITS.recipientNameMax),
+          letterTitle: input.letterTitle.trim().slice(0, LIMITS.letterTitleMax),
+          displayName: cleanName,
+          message: cleanMessage,
+          voiceNoteId: encoded.voiceNoteId,
+          voiceNoteDurationSec: encoded.durationSec,
+          voiceNoteMimeType: encoded.mimeType,
+          visibility: input.visibility,
+          moderationStatus: 'pending',
+          createdAt: serverTimestamp(),
+        },
+        encoded,
+        input.onProgress
+      );
       return;
     }
 
