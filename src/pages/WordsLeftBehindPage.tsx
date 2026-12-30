@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { formatEditorialDate } from '../lib/constants';
 import { fetchPublicFeedbackPage } from '../lib/data';
+import { VoiceNoteInlinePlayer } from '../components/VoiceNoteInlinePlayer';
 import type { PublicFeedbackRecord, SiteSettings } from '../types';
 
 interface WordsLeftBehindPageProps {
@@ -106,9 +107,21 @@ export function WordsLeftBehindPage({
                   key={item.feedbackId}
                   className="bg-[#FFFFFF] border border-[#FFADC9] rounded-[2px] p-7 flex flex-col justify-between transition-transform duration-300 hover:-translate-y-0.5"
                 >
-                  <p className="font-serif text-lg leading-[1.65] text-[#4A0D25] whitespace-pre-wrap break-words">
-                    “{item.message}”
-                  </p>
+                  <div className="space-y-4">
+                    {item.message ? (
+                      <p className="font-serif text-lg leading-[1.65] text-[#4A0D25] whitespace-pre-wrap break-words">
+                        “{item.message}”
+                      </p>
+                    ) : null}
+                    {item.voiceNoteId ? (
+                      <VoiceNoteInlinePlayer
+                        voiceNoteId={item.voiceNoteId}
+                        mimeType={item.voiceNoteMimeType}
+                        durationSec={item.voiceNoteDurationSec}
+                        label={`Voice note · ${item.displayName || 'Anonymous'}`}
+                      />
+                    ) : null}
+                  </div>
                   <footer className="mt-7 pt-4 border-t border-[#FFADC9]/80 flex items-baseline justify-between gap-3">
                     <span className="font-medium text-sm text-[#4A0D25] truncate">
                       {item.displayName || 'Anonymous'}

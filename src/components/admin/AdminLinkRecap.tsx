@@ -303,10 +303,10 @@ export function AdminLinkRecap({
                             </span>
                           </>
                         ) : null}
-                        {letter.voiceNoteUrl ? (
+                        {letter.voiceNoteId || letter.voiceNoteUrl ? (
                           <>
                             <span className="mx-1.5" aria-hidden="true">·</span>
-                            <span className="text-[#872249]">Voice note</span>
+                            <span className="text-[#F51B6E]">Voice note</span>
                           </>
                         ) : null}
                       </p>

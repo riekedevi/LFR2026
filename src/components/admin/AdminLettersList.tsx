@@ -4,7 +4,9 @@ import {
   Copy,
   Edit3,
   Eye,
+  FileText,
   MessageCircle,
+  Mic,
   Power,
   Search,
   Trash2,
@@ -19,6 +21,7 @@ import {
 } from '../../lib/constants';
 import { deleteLetter, markLetterSent, setLetterStatus } from '../../lib/data';
 import { LetterPaper } from '../LetterPaper';
+import { VoiceNoteCard } from '../VoiceNoteCard';
 import type { LetterRecord, LetterStatus } from '../../types';
 
 interface AdminLettersListProps {
@@ -40,6 +43,7 @@ export function AdminLettersList({
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null);
   const [previewLetter, setPreviewLetter] = React.useState<LetterRecord | null>(null);
+  const [previewMode, setPreviewMode] = React.useState<'written' | 'voicenote'>('written');
   const [actionError, setActionError] = React.useState('');
 
   const filtered = React.useMemo(() => {
@@ -223,10 +227,10 @@ export function AdminLettersList({
                           </span>
                         </>
                       ) : null}
-                      {letter.voiceNoteUrl ? (
+                      {letter.voiceNoteId || letter.voiceNoteUrl ? (
                         <>
                           <span className="mx-2" aria-hidden="true">·</span>
-                          <span className="text-[#872249]">Voice note</span>
+                          <span className="text-[#F51B6E] font-medium">Voice note</span>
                         </>
                       ) : null}
                     </p>
@@ -270,7 +274,10 @@ export function AdminLettersList({
 
                     <button
                       type="button"
-                      onClick={() => setPreviewLetter(letter)}
+                      onClick={() => {
+                        setPreviewLetter(letter);
+                        setPreviewMode('written');
+                      }}
                       className="px-3 py-1.5 text-xs font-medium border border-[#FF8FB8] rounded-[2px] text-[#872249] hover:text-[#4A0D25] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                     >
                       <Eye className="w-3.5 h-3.5" />
@@ -371,7 +378,42 @@ export function AdminLettersList({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <LetterPaper letter={previewLetter} previewMode />
+            {previewLetter.voiceNoteId || previewLetter.voiceNoteUrl ? (
+              <div className="flex justify-center mb-4">
+                <div className="inline-flex items-center gap-1 p-1 bg-[#FFC4DC] border border-[#FF8FB8] rounded-sm">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewMode('written')}
+                    className={`px-4 py-1.5 text-xs font-medium rounded-[2px] inline-flex items-center gap-1.5 ${
+                      previewMode === 'written'
+                        ? 'bg-[#FFFFFF] text-[#4A0D25] shadow-sm'
+                        : 'text-[#872249]'
+                    }`}
+                  >
+                    <FileText className="w-3.5 h-3.5 text-[#F51B6E]" />
+                    Versi Ketikan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewMode('voicenote')}
+                    className={`px-4 py-1.5 text-xs font-medium rounded-[2px] inline-flex items-center gap-1.5 ${
+                      previewMode === 'voicenote'
+                        ? 'bg-[#F51B6E] text-white shadow-sm'
+                        : 'text-[#872249]'
+                    }`}
+                  >
+                    <Mic className={`w-3.5 h-3.5 ${previewMode === 'voicenote' ? 'text-white' : 'text-[#F51B6E]'}`} />
+                    Versi Voicenote
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            {previewMode === 'voicenote' &&
+            (previewLetter.voiceNoteId || previewLetter.voiceNoteUrl) ? (
+              <VoiceNoteCard letter={previewLetter} previewMode />
+            ) : (
+              <LetterPaper letter={previewLetter} previewMode />
+            )}
           </div>
         </div>
       ) : null}

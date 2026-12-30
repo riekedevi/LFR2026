@@ -47,6 +47,12 @@ export function LetterPage({ token, settings, onNavigate }: LetterPageProps) {
         setStatus('error');
         return;
       }
+      const hasVn = Boolean(
+        result.letter.voiceNoteId ||
+          (result.letter.voiceNoteUrl && result.letter.voiceNoteUrl.startsWith('https://'))
+      );
+      const hasText = Boolean(result.letter.letterContent && result.letter.letterContent.replace(/<[^>]*>/g, '').trim());
+      setLetterMode(hasVn && !hasText ? 'voicenote' : 'written');
       setLetter(result.letter);
       setStatus('found');
 
@@ -149,14 +155,16 @@ export function LetterPage({ token, settings, onNavigate }: LetterPageProps) {
     );
   }
 
-  const hasVoiceNote = Boolean(letter.voiceNoteUrl && letter.voiceNoteUrl.startsWith('https://'));
+  const hasVoiceNote = Boolean(
+    letter.voiceNoteId || (letter.voiceNoteUrl && letter.voiceNoteUrl.startsWith('https://'))
+  );
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-[#FFE8F1] px-4 sm:px-6 pt-10 sm:pt-14">
       {letter.musicEnabled && tracks.length > 0 ? <MusicPlayer tracks={tracks} /> : null}
 
       {hasVoiceNote ? (
-        <div className="w-full max-w-[740px] mx-auto mb-7 flex justify-center">
+        <div className="w-full max-w-[740px] mx-auto mb-7 space-y-3 text-center">
           <div
             role="tablist"
             aria-label="Choose letter format"
@@ -183,14 +191,26 @@ export function LetterPage({ token, settings, onNavigate }: LetterPageProps) {
               onClick={() => setLetterMode('voicenote')}
               className={`px-4 sm:px-5 py-2 text-xs sm:text-sm font-medium rounded-[2px] inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
                 letterMode === 'voicenote'
-                  ? 'bg-[#FFFFFF] text-[#4A0D25] shadow-sm'
+                  ? 'bg-[#F51B6E] text-white shadow-sm'
                   : 'text-[#872249] hover:text-[#4A0D25]'
               }`}
             >
-              <Mic className="w-3.5 h-3.5 text-[#F51B6E]" />
+              <Mic className={`w-3.5 h-3.5 ${letterMode === 'voicenote' ? 'text-white' : 'text-[#F51B6E]'}`} />
               Versi Voicenote
             </button>
           </div>
+          {letterMode === 'written' ? (
+            <p className="text-xs text-[#872249]">
+              Surat ini juga ada versi suaranya —{' '}
+              <button
+                type="button"
+                onClick={() => setLetterMode('voicenote')}
+                className="font-medium text-[#F51B6E] underline underline-offset-2 hover:text-[#D1125C]"
+              >
+                dengarkan voicenote
+              </button>
+            </p>
+          ) : null}
         </div>
       ) : null}
 

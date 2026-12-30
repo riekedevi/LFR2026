@@ -36,6 +36,8 @@ export interface LetterRecord {
   giftType?: GiftType;
   giftUrl?: string;
   giftMessage?: string;
+  voiceNoteId?: string;
+  voiceNoteMimeType?: string;
   voiceNoteUrl?: string;
   voiceNoteStoragePath?: string;
   voiceNoteDurationSec?: number;
@@ -52,6 +54,9 @@ export interface FeedbackRecord {
   letterTitle: string;
   displayName: string;
   message: string;
+  voiceNoteId?: string;
+  voiceNoteDurationSec?: number;
+  voiceNoteMimeType?: string;
   visibility: FeedbackVisibility;
   moderationStatus: ModerationStatus;
   createdAt?: Timestamp | null;
@@ -61,8 +66,23 @@ export interface PublicFeedbackRecord {
   feedbackId: string;
   displayName: string;
   message: string;
+  voiceNoteId?: string;
+  voiceNoteDurationSec?: number;
+  voiceNoteMimeType?: string;
   createdAt?: Timestamp | null;
   approvedAt?: Timestamp | null;
+}
+
+export interface VoiceNoteRecord {
+  voiceNoteId: string;
+  ownerType: 'letter' | 'feedback';
+  refId: string;
+  mimeType: string;
+  durationSec: number;
+  totalChunks: number;
+  totalBytes: number;
+  isPublic: boolean;
+  createdAt?: Timestamp | null;
 }
 
 export interface MusicTrackRecord {

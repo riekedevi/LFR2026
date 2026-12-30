@@ -1,7 +1,8 @@
 import React from 'react';
-import { Check, Lock, Globe } from 'lucide-react';
+import { Check, FileText, Globe, Lock, Mic } from 'lucide-react';
 import { LIMITS } from '../lib/constants';
 import { submitRecipientFeedback } from '../lib/data';
+import { VoiceNoteComposer, type VoiceNoteDraft } from './admin/VoiceNoteComposer';
 import type { FeedbackVisibility } from '../types';
 
 interface FeedbackSectionProps {
@@ -21,6 +22,12 @@ export function FeedbackSection({
 }: FeedbackSectionProps) {
   const [name, setName] = React.useState('');
   const [message, setMessage] = React.useState('');
+  const [replyMode, setReplyMode] = React.useState<'text' | 'voicenote'>('text');
+  const [voiceDraft, setVoiceDraft] = React.useState<VoiceNoteDraft>({
+    pendingFile: null,
+    pendingDurationSec: 0,
+    removeExisting: false,
+  });
   const [visibility, setVisibility] = React.useState<FeedbackVisibility>('private');
   const [honeypot, setHoneypot] = React.useState('');
   const [submitting, setSubmitting] = React.useState(false);
@@ -38,8 +45,14 @@ export function FeedbackSection({
     }
 
     const trimmedMsg = message.trim();
-    if (trimmedMsg.length < LIMITS.feedbackMessageMin) {
-      setErrorMsg('Please write a short message before sending.');
+    const hasVoice = Boolean(voiceDraft.pendingFile);
+
+    if (!hasVoice && trimmedMsg.length < LIMITS.feedbackMessageMin) {
+      setErrorMsg(
+        replyMode === 'voicenote'
+          ? 'Silakan rekam atau upload voice note dulu, atau tulis pesan singkat.'
+          : 'Silakan tulis pesan singkat atau rekam voice note sebelum mengirim.'
+      );
       return;
     }
 
@@ -60,6 +73,8 @@ export function FeedbackSection({
         displayName: name.trim(),
         message: trimmedMsg,
         visibility,
+        voiceNoteFile: voiceDraft.pendingFile,
+        voiceNoteDurationSec: voiceDraft.pendingDurationSec,
       });
       if (typeof sessionStorage !== 'undefined') {
         sessionStorage.setItem(lastKey, String(Date.now()));
@@ -67,10 +82,14 @@ export function FeedbackSection({
       setSubmitted(true);
       setName('');
       setMessage('');
+      setVoiceDraft({ pendingFile: null, pendingDurationSec: 0, removeExisting: false });
+      setReplyMode('text');
     } catch (error) {
       const msg = error instanceof Error ? error.message : '';
       if (msg.includes('permission-denied') || msg.includes('Missing or insufficient')) {
         setErrorMsg('Feedback is currently unavailable for this letter.');
+      } else if (msg.includes('2.5 MB') || msg.includes('voice note') || msg.includes('kosong')) {
+        setErrorMsg(msg);
       } else {
         setErrorMsg('Could not send your feedback right now. Please try again.');
       }
@@ -126,7 +145,7 @@ export function FeedbackSection({
             Before You Go...
           </h3>
           <p className="font-serif italic text-lg text-[#872249] mt-1">
-            I&apos;d love to hear something from you.
+            I&apos;d love to hear something from you — bisa lewat tulisan atau voice note!
           </p>
         </div>
 
@@ -162,26 +181,107 @@ export function FeedbackSection({
             />
           </div>
 
-          <div>
-            <label
-              htmlFor="fb-message"
-              className="block text-xs uppercase tracking-[0.14em] text-[#872249] mb-2"
-            >
-              Your Message <span className="text-[#F51B6E]">*</span>
-            </label>
-            <textarea
-              id="fb-message"
-              rows={5}
-              required
-              maxLength={LIMITS.feedbackMessageMax}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Write a memory, a note, or a wish for 2027..."
-              className="w-full px-4 py-3 text-sm leading-relaxed bg-[#FFE8F1]/60 border border-[#FF8FB8] rounded-[2px] text-[#4A0D25] placeholder:text-[#D17097] focus:outline-none focus:border-[#F51B6E] transition-colors resize-y"
-            />
-            <div className="mt-1.5 text-right text-[11px] text-[#AD3865] tabular-nums">
-              {message.length} / {LIMITS.feedbackMessageMax}
+          {/* Reply Format Toggle: Tulis Pesan vs Kirim Voicenote */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs uppercase tracking-[0.14em] text-[#872249]">
+                Your Reply <span className="text-[#F51B6E]">*</span>
+              </span>
+              <div
+                role="tablist"
+                aria-label="Choose feedback format"
+                className="inline-flex items-center gap-1 p-1 bg-[#FFC4DC] rounded-sm"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={replyMode === 'text'}
+                  onClick={() => setReplyMode('text')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-[2px] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                    replyMode === 'text'
+                      ? 'bg-[#FFFFFF] text-[#4A0D25] shadow-sm'
+                      : 'text-[#872249] hover:text-[#4A0D25]'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5 text-[#F51B6E]" />
+                  Ketikan
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={replyMode === 'voicenote'}
+                  onClick={() => setReplyMode('voicenote')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-[2px] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                    replyMode === 'voicenote'
+                      ? 'bg-[#F51B6E] text-white shadow-sm'
+                      : 'text-[#872249] hover:text-[#4A0D25]'
+                  }`}
+                >
+                  <Mic className={`w-3.5 h-3.5 ${replyMode === 'voicenote' ? 'text-white' : 'text-[#F51B6E]'}`} />
+                  Voice Note
+                </button>
+              </div>
             </div>
+
+            {replyMode === 'voicenote' ? (
+              <div className="space-y-4">
+                <VoiceNoteComposer
+                  compact
+                  draft={voiceDraft}
+                  onChange={setVoiceDraft}
+                  emptyText="Tekan Rekam Voice Note untuk langsung merekam suaramu, atau Upload Audio (maks 2.5 MB)."
+                />
+                <div>
+                  <label
+                    htmlFor="fb-caption"
+                    className="block text-xs text-[#AD3865] mb-1.5"
+                  >
+                    Catatan tambahan (opsional)
+                  </label>
+                  <input
+                    id="fb-caption"
+                    type="text"
+                    maxLength={LIMITS.feedbackMessageMax}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="Boleh tambahin pesan singkat buat nemenin voice note kamu..."
+                    className="w-full px-4 py-2.5 text-sm bg-[#FFE8F1]/60 border border-[#FF8FB8] rounded-[2px] text-[#4A0D25] placeholder:text-[#D17097] focus:outline-none focus:border-[#F51B6E] transition-colors"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div>
+                <textarea
+                  id="fb-message"
+                  rows={5}
+                  required={!voiceDraft.pendingFile}
+                  maxLength={LIMITS.feedbackMessageMax}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Write a memory, a note, or a wish for 2027..."
+                  className="w-full px-4 py-3 text-sm leading-relaxed bg-[#FFE8F1]/60 border border-[#FF8FB8] rounded-[2px] text-[#4A0D25] placeholder:text-[#D17097] focus:outline-none focus:border-[#F51B6E] transition-colors resize-y"
+                />
+                <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#AD3865]">
+                  {voiceDraft.pendingFile ? (
+                    <span className="text-[#F51B6E] font-medium inline-flex items-center gap-1">
+                      <Mic className="w-3 h-3" />
+                      Voice note ikut terlampir
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setReplyMode('voicenote')}
+                      className="text-[#F51B6E] hover:underline"
+                    >
+                      Mau kirim lewat suara? Klik Voice Note
+                    </button>
+                  )}
+                  <span className="tabular-nums">
+                    {message.length} / {LIMITS.feedbackMessageMax}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           <fieldset className="space-y-3">

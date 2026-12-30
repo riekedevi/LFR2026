@@ -35,6 +35,12 @@ import {
 import { DEFAULT_SITE_SETTINGS, ID_PATTERN, LIMITS } from './constants';
 import { generateDocumentId, generateShareToken } from './crypto';
 import { sanitizeRichTextForSave } from './richText';
+import {
+  deleteVoiceNoteRecord,
+  prepareVoiceNoteChunks,
+  setVoiceNoteVisibility,
+  stageVoiceNoteInBatch,
+} from './voiceNote';
 import type {
   FeedbackRecord,
   FeedbackVisibility,
@@ -198,6 +204,8 @@ export interface LetterDraftInput {
   giftType: GiftType;
   giftUrl: string;
   giftMessage: string;
+  voiceNoteId?: string;
+  voiceNoteMimeType?: string;
   voiceNoteUrl?: string;
   voiceNoteStoragePath?: string;
   voiceNoteDurationSec?: number;
@@ -245,13 +253,16 @@ export async function createLetter(input: LetterDraftInput): Promise<LetterRecor
     musicEnabled: Boolean(input.musicEnabled),
     musicTrackIds: cleanTrackIds,
     ...gift,
+    voiceNoteId: input.voiceNoteId || '',
+    voiceNoteMimeType: input.voiceNoteId ? (input.voiceNoteMimeType || 'audio/webm').slice(0, 80) : '',
     voiceNoteUrl: input.voiceNoteUrl?.startsWith('https://') ? input.voiceNoteUrl : '',
     voiceNoteStoragePath: input.voiceNoteUrl?.startsWith('https://')
       ? (input.voiceNoteStoragePath || '').slice(0, 500)
       : '',
-    voiceNoteDurationSec: input.voiceNoteUrl?.startsWith('https://')
-      ? Math.min(Math.max(Number(input.voiceNoteDurationSec || 0), 0), 3600)
-      : 0,
+    voiceNoteDurationSec:
+      input.voiceNoteId || input.voiceNoteUrl?.startsWith('https://')
+        ? Math.min(Math.max(Number(input.voiceNoteDurationSec || 0), 0), 3600)
+        : 0,
     accessCount: 0,
     isSent: false,
     ownerId: uid,
@@ -296,15 +307,28 @@ export async function updateLetter(
     musicEnabled: Boolean(input.musicEnabled),
     musicTrackIds: cleanTrackIds,
     ...gift,
+    ...(input.voiceNoteId !== undefined
+      ? {
+          voiceNoteId: input.voiceNoteId || '',
+          voiceNoteMimeType: input.voiceNoteId
+            ? (input.voiceNoteMimeType || 'audio/webm').slice(0, 80)
+            : '',
+        }
+      : {}),
     ...(input.voiceNoteUrl !== undefined
       ? {
           voiceNoteUrl: input.voiceNoteUrl.startsWith('https://') ? input.voiceNoteUrl : '',
           voiceNoteStoragePath: input.voiceNoteUrl.startsWith('https://')
             ? (input.voiceNoteStoragePath || '').slice(0, 500)
             : '',
-          voiceNoteDurationSec: input.voiceNoteUrl.startsWith('https://')
-            ? Math.min(Math.max(Number(input.voiceNoteDurationSec || 0), 0), 3600)
-            : 0,
+        }
+      : {}),
+    ...(input.voiceNoteId !== undefined || input.voiceNoteUrl !== undefined
+      ? {
+          voiceNoteDurationSec:
+            (input.voiceNoteId || input.voiceNoteUrl?.startsWith('https://'))
+              ? Math.min(Math.max(Number(input.voiceNoteDurationSec || 0), 0), 3600)
+              : 0,
         }
       : {}),
     updatedAt: serverTimestamp(),
@@ -316,6 +340,11 @@ export async function updateLetter(
 
   try {
     await updateDoc(doc(db, 'letters', letterId), updates);
+    const activeVnId =
+      input.voiceNoteId !== undefined ? input.voiceNoteId : existing.voiceNoteId || '';
+    if (activeVnId) {
+      await setVoiceNoteVisibility(activeVnId, input.status === 'active');
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -336,6 +365,11 @@ export async function setLetterStatus(
   }
   try {
     await updateDoc(doc(db, 'letters', letterId), updates);
+    const snap = await getDoc(doc(db, 'letters', letterId));
+    const vnId = snap.exists() ? ((snap.data() as LetterRecord).voiceNoteId || '') : '';
+    if (vnId) {
+      await setVoiceNoteVisibility(vnId, status === 'active');
+    }
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -364,10 +398,13 @@ export async function removeVoiceNoteObject(storagePath?: string): Promise<void>
 export async function deleteLetter(letterId: string): Promise<void> {
   const path = `letters/${letterId}`;
   let vnPath = '';
+  let vnId = '';
   try {
     const snap = await getDoc(doc(db, 'letters', letterId));
     if (snap.exists()) {
-      vnPath = ((snap.data() as LetterRecord).voiceNoteStoragePath || '').trim();
+      const data = snap.data() as LetterRecord;
+      vnPath = (data.voiceNoteStoragePath || '').trim();
+      vnId = (data.voiceNoteId || '').trim();
     }
   } catch {
     // Proceed with delete
@@ -379,6 +416,9 @@ export async function deleteLetter(letterId: string): Promise<void> {
   }
   if (vnPath) {
     await removeVoiceNoteObject(vnPath);
+  }
+  if (vnId) {
+    await deleteVoiceNoteRecord(vnId);
   }
 }
 
@@ -393,6 +433,8 @@ export interface SubmitFeedbackInput {
   displayName: string;
   message: string;
   visibility: FeedbackVisibility;
+  voiceNoteFile?: File | null;
+  voiceNoteDurationSec?: number;
 }
 
 export async function submitRecipientFeedback(input: SubmitFeedbackInput): Promise<void> {
@@ -400,12 +442,38 @@ export async function submitRecipientFeedback(input: SubmitFeedbackInput): Promi
   const path = `feedback/${feedbackId}`;
   const cleanName = input.displayName.trim().slice(0, LIMITS.feedbackNameMax) || 'Anonymous';
   const cleanMessage = input.message.trim().slice(0, LIMITS.feedbackMessageMax);
+  const hasVoiceFile = Boolean(input.voiceNoteFile);
 
-  if (cleanMessage.length < LIMITS.feedbackMessageMin) {
-    throw new Error('Please write a short message before sending.');
+  if (!hasVoiceFile && cleanMessage.length < LIMITS.feedbackMessageMin) {
+    throw new Error('Silakan tulis pesan singkat atau rekam voice note sebelum mengirim.');
   }
 
   try {
+    if (input.voiceNoteFile) {
+      const encoded = await prepareVoiceNoteChunks(
+        input.voiceNoteFile,
+        input.voiceNoteDurationSec || 0
+      );
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'feedback', feedbackId), {
+        feedbackId,
+        letterId: input.letterId,
+        recipientName: input.recipientName.trim().slice(0, LIMITS.recipientNameMax),
+        letterTitle: input.letterTitle.trim().slice(0, LIMITS.letterTitleMax),
+        displayName: cleanName,
+        message: cleanMessage,
+        voiceNoteId: encoded.voiceNoteId,
+        voiceNoteDurationSec: encoded.durationSec,
+        voiceNoteMimeType: encoded.mimeType,
+        visibility: input.visibility,
+        moderationStatus: 'pending',
+        createdAt: serverTimestamp(),
+      });
+      stageVoiceNoteInBatch(batch, encoded, 'feedback', feedbackId, false);
+      await batch.commit();
+      return;
+    }
+
     await setDoc(doc(db, 'feedback', feedbackId), {
       feedbackId,
       letterId: input.letterId,
@@ -434,8 +502,8 @@ export async function listAdminFeedback(): Promise<FeedbackRecord[]> {
 }
 
 /**
- * Atomically updates moderation status on /feedback/{id} and syncs
- * /publicFeedback/{id} so private feedback is NEVER written to the public collection.
+ * Atomically updates moderation status on /feedback/{id}, toggles voice note
+ * visibility, and syncs /publicFeedback/{id} so private feedback is NEVER exposed.
  */
 export async function moderateFeedbackItem(
   item: FeedbackRecord,
@@ -449,11 +517,24 @@ export async function moderateFeedbackItem(
 
     batch.update(fbRef, { moderationStatus: newStatus });
 
-    if (item.visibility === 'public' && newStatus === 'approved') {
+    const shouldBePublic = item.visibility === 'public' && newStatus === 'approved';
+
+    if (item.voiceNoteId) {
+      batch.update(doc(db, 'voiceNotes', item.voiceNoteId), { isPublic: shouldBePublic });
+    }
+
+    if (shouldBePublic) {
       batch.set(pubRef, {
         feedbackId: item.feedbackId,
         displayName: item.displayName || 'Anonymous',
         message: item.message,
+        ...(item.voiceNoteId
+          ? {
+              voiceNoteId: item.voiceNoteId,
+              voiceNoteDurationSec: item.voiceNoteDurationSec || 0,
+              voiceNoteMimeType: item.voiceNoteMimeType || 'audio/webm',
+            }
+          : {}),
         createdAt: item.createdAt ?? serverTimestamp(),
         approvedAt: serverTimestamp(),
       });
@@ -476,6 +557,9 @@ export async function deleteFeedbackItem(item: FeedbackRecord): Promise<void> {
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+  if (item.voiceNoteId) {
+    await deleteVoiceNoteRecord(item.voiceNoteId);
   }
 }
 

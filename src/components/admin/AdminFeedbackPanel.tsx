@@ -4,12 +4,14 @@ import {
   EyeOff,
   Globe,
   Lock,
+  Mic,
   Search,
   Trash2,
   X,
 } from 'lucide-react';
 import { formatEditorialDate } from '../../lib/constants';
 import { deleteFeedbackItem, moderateFeedbackItem } from '../../lib/data';
+import { VoiceNoteInlinePlayer } from '../VoiceNoteInlinePlayer';
 import type { FeedbackRecord, ModerationStatus } from '../../types';
 
 interface AdminFeedbackPanelProps {
@@ -180,6 +182,15 @@ export function AdminFeedbackPanel({
                           </>
                         )}
                       </span>
+                      {item.voiceNoteId ? (
+                        <>
+                          <span className="text-[#FF70A6]" aria-hidden="true">·</span>
+                          <span className="text-xs text-[#F51B6E] font-medium inline-flex items-center gap-1">
+                            <Mic className="w-3 h-3" />
+                            Voice note
+                          </span>
+                        </>
+                      ) : null}
                       {item.visibility === 'public' ? (
                         <>
                           <span className="text-[#FF70A6]" aria-hidden="true">·</span>
@@ -275,9 +286,22 @@ export function AdminFeedbackPanel({
                   </div>
                 </div>
 
-                <p className="text-[15px] leading-[1.75] text-[#520F2A] whitespace-pre-wrap break-words max-w-[75ch]">
-                  {item.message}
-                </p>
+                {item.message ? (
+                  <p className="text-[15px] leading-[1.75] text-[#520F2A] whitespace-pre-wrap break-words max-w-[75ch]">
+                    {item.message}
+                  </p>
+                ) : null}
+
+                {item.voiceNoteId ? (
+                  <div className="max-w-md">
+                    <VoiceNoteInlinePlayer
+                      voiceNoteId={item.voiceNoteId}
+                      mimeType={item.voiceNoteMimeType}
+                      durationSec={item.voiceNoteDurationSec}
+                      label={`Voice note dari ${item.displayName || item.recipientName}`}
+                    />
+                  </div>
+                ) : null}
               </article>
             );
           })}

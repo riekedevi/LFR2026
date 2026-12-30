@@ -1,7 +1,8 @@
 import React from 'react';
-import { Mic, Pause, Play, Square, Trash2, Upload } from 'lucide-react';
+import { Loader2, Mic, Pause, Play, Square, Trash2, Upload } from 'lucide-react';
 import { LIMITS } from '../../lib/constants';
 import { sanitizeExternalUrl } from '../../lib/crypto';
+import { formatAudioTime, loadVoiceNoteBlobUrl } from '../../lib/voiceNote';
 
 export interface VoiceNoteDraft {
   pendingFile: File | null;
@@ -10,24 +11,29 @@ export interface VoiceNoteDraft {
 }
 
 interface VoiceNoteComposerProps {
+  existingVoiceNoteId?: string;
+  existingMimeType?: string;
   existingUrl?: string;
   existingDurationSec?: number;
   draft: VoiceNoteDraft;
   onChange: (next: VoiceNoteDraft) => void;
-}
-
-function formatTime(sec: number): string {
-  if (!Number.isFinite(sec) || sec < 0) return '0:00';
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${s.toString().padStart(2, '0')}`;
+  title?: string;
+  description?: string;
+  emptyText?: string;
+  compact?: boolean;
 }
 
 export function VoiceNoteComposer({
+  existingVoiceNoteId = '',
+  existingMimeType = '',
   existingUrl = '',
   existingDurationSec = 0,
   draft,
   onChange,
+  title = 'Voice Note Version',
+  description = 'Rekam langsung atau upload file audio (maks 2.5 MB) agar penerima bisa memilih Versi Ketikan atau Versi Voicenote.',
+  emptyText = 'Belum ada voice note. Jika dikosongkan, penerima hanya melihat surat versi ketikan.',
+  compact = false,
 }: VoiceNoteComposerProps) {
   const recorderRef = React.useRef<MediaRecorder | null>(null);
   const streamRef = React.useRef<MediaStream | null>(null);
@@ -39,6 +45,8 @@ export function VoiceNoteComposer({
   const [recordSeconds, setRecordSeconds] = React.useState(0);
   const [recError, setRecError] = React.useState('');
   const [pendingObjectUrl, setPendingObjectUrl] = React.useState('');
+  const [existingResolvedUrl, setExistingResolvedUrl] = React.useState('');
+  const [loadingExisting, setLoadingExisting] = React.useState(false);
   const [playingPreview, setPlayingPreview] = React.useState(false);
 
   React.useEffect(() => {
@@ -54,8 +62,51 @@ export function VoiceNoteComposer({
   }, [draft.pendingFile]);
 
   React.useEffect(() => {
+    let active = true;
+    if (draft.pendingFile || draft.removeExisting) {
+      setExistingResolvedUrl('');
+      setLoadingExisting(false);
+      return;
+    }
+    if (existingVoiceNoteId) {
+      setLoadingExisting(true);
+      void loadVoiceNoteBlobUrl(
+        existingVoiceNoteId,
+        existingMimeType,
+        existingDurationSec
+      ).then((loaded) => {
+        if (!active) return;
+        setLoadingExisting(false);
+        setExistingResolvedUrl(loaded?.url || sanitizeExternalUrl(existingUrl));
+      });
+      return () => {
+        active = false;
+      };
+    }
+    setExistingResolvedUrl(sanitizeExternalUrl(existingUrl));
+    setLoadingExisting(false);
+    return () => {
+      active = false;
+    };
+  }, [
+    draft.pendingFile,
+    draft.removeExisting,
+    existingVoiceNoteId,
+    existingMimeType,
+    existingDurationSec,
+    existingUrl,
+  ]);
+
+  React.useEffect(() => {
     return () => {
       if (timerRef.current) window.clearInterval(timerRef.current);
+      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+        try {
+          recorderRef.current.stop();
+        } catch {
+          // ignore cleanup
+        }
+      }
       streamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
@@ -71,13 +122,18 @@ export function VoiceNoteComposer({
 
   const handleStartRecord = async () => {
     setRecError('');
+    setPlayingPreview(false);
+    previewAudioRef.current?.pause();
+
     if (
       typeof navigator === 'undefined' ||
       !navigator.mediaDevices ||
       !navigator.mediaDevices.getUserMedia ||
       typeof MediaRecorder === 'undefined'
     ) {
-      setRecError('Recording is not supported in this browser. Please upload an audio file instead.');
+      setRecError(
+        'Browser ini belum mendukung rekaman suara langsung. Silakan upload file audio sebagai gantinya.'
+      );
       return;
     }
 
@@ -86,15 +142,33 @@ export function VoiceNoteComposer({
       streamRef.current = stream;
       chunksRef.current = [];
 
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-        ? 'audio/webm;codecs=opus'
-        : MediaRecorder.isTypeSupported('audio/mp4')
-        ? 'audio/mp4'
-        : '';
+      const candidates = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/mp4',
+        'audio/ogg;codecs=opus',
+      ];
+      const mimeType =
+        candidates.find((type) => {
+          try {
+            return MediaRecorder.isTypeSupported(type);
+          } catch {
+            return false;
+          }
+        }) || '';
 
-      const recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType })
-        : new MediaRecorder(stream);
+      let recorder: MediaRecorder;
+      try {
+        // 24 kbps keeps voice notes super crisp while staying compact for Firestore chunks
+        recorder = new MediaRecorder(stream, {
+          ...(mimeType ? { mimeType } : {}),
+          audioBitsPerSecond: 24000,
+        });
+      } catch {
+        recorder = mimeType
+          ? new MediaRecorder(stream, { mimeType })
+          : new MediaRecorder(stream);
+      }
 
       recorderRef.current = recorder;
       const startedAt = Date.now();
@@ -102,33 +176,55 @@ export function VoiceNoteComposer({
       setRecording(true);
 
       timerRef.current = window.setInterval(() => {
-        setRecordSeconds(Math.floor((Date.now() - startedAt) / 1000));
+        const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+        setRecordSeconds(elapsed);
+        if (elapsed >= LIMITS.voiceNoteMaxDurationSec && recorder.state !== 'inactive') {
+          recorder.stop();
+        }
       }, 250);
 
       recorder.ondataavailable = (ev) => {
-        if (ev.data.size > 0) chunksRef.current.push(ev.data);
+        if (ev.data && ev.data.size > 0) chunksRef.current.push(ev.data);
       };
 
       recorder.onstop = () => {
         const finalDuration = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
         stopTimerAndStream();
         setRecording(false);
-        const type = recorder.mimeType || 'audio/webm';
-        const ext = type.includes('mp4') ? 'm4a' : 'webm';
-        const blob = new Blob(chunksRef.current, { type });
-        const file = new File([blob], `voicenote_${Date.now()}.${ext}`, { type });
+
+        const rawType = recorder.mimeType || mimeType || 'audio/webm';
+        const cleanType = rawType.split(';')[0] || 'audio/webm';
+        const ext = cleanType.includes('mp4')
+          ? 'm4a'
+          : cleanType.includes('ogg')
+          ? 'ogg'
+          : 'webm';
+        const blob = new Blob(chunksRef.current, { type: cleanType });
+
+        if (blob.size < 200) {
+          setRecError('Rekaman terlalu singkat. Coba tekan rekam lalu bicara minimal 1 detik.');
+          return;
+        }
+        if (blob.size > LIMITS.voiceNoteMaxBytes) {
+          setRecError('Ukuran rekaman melebihi batas 2.5 MB. Coba rekam lebih singkat.');
+          return;
+        }
+
+        const file = new File([blob], `voicenote_${Date.now()}.${ext}`, { type: cleanType });
         onChange({
           pendingFile: file,
-          pendingDurationSec: Math.min(finalDuration, 3600),
+          pendingDurationSec: Math.min(finalDuration, LIMITS.voiceNoteMaxDurationSec),
           removeExisting: false,
         });
       };
 
-      recorder.start();
+      recorder.start(1000);
     } catch {
       stopTimerAndStream();
       setRecording(false);
-      setRecError('Microphone permission was denied. Allow microphone access or upload an audio file instead.');
+      setRecError(
+        'Izin mikrofon ditolak atau tidak tersedia. Aktifkan izin mikrofon atau upload file audio.'
+      );
     }
   };
 
@@ -140,38 +236,45 @@ export function VoiceNoteComposer({
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setRecError('');
+    setPlayingPreview(false);
+    previewAudioRef.current?.pause();
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    if (file.size > LIMITS.audioMaxBytes) {
-      setRecError('Voice note file must be 25 MB or smaller.');
+    if (file.size > LIMITS.voiceNoteMaxBytes) {
+      setRecError(
+        'Ukuran file voice note maksimal 2.5 MB agar cepat dibuka dan aman tersimpan. Gunakan rekaman langsung atau kompres audio.'
+      );
       return;
     }
+    if (file.size <= 0) {
+      setRecError('File audio kosong. Pilih file lain.');
+      return;
+    }
+
     const probeUrl = URL.createObjectURL(file);
     const probe = new Audio();
     probe.preload = 'metadata';
+    const done = (dur: number) => {
+      URL.revokeObjectURL(probeUrl);
+      onChange({
+        pendingFile: file,
+        pendingDurationSec: Math.min(Math.max(dur, 0), LIMITS.voiceNoteMaxDurationSec),
+        removeExisting: false,
+      });
+    };
     probe.onloadedmetadata = () => {
       const d = Number.isFinite(probe.duration) ? Math.round(probe.duration) : 0;
-      URL.revokeObjectURL(probeUrl);
-      onChange({
-        pendingFile: file,
-        pendingDurationSec: Math.min(Math.max(d, 0), 3600),
-        removeExisting: false,
-      });
+      done(d);
     };
-    probe.onerror = () => {
-      URL.revokeObjectURL(probeUrl);
-      onChange({
-        pendingFile: file,
-        pendingDurationSec: 0,
-        removeExisting: false,
-      });
-    };
+    probe.onerror = () => done(0);
     probe.src = probeUrl;
   };
 
   const handleRemove = () => {
     previewAudioRef.current?.pause();
     setPlayingPreview(false);
+    setRecError('');
     onChange({
       pendingFile: null,
       pendingDurationSec: 0,
@@ -179,13 +282,14 @@ export function VoiceNoteComposer({
     });
   };
 
-  const activePreviewUrl =
-    pendingObjectUrl || (!draft.removeExisting ? sanitizeExternalUrl(existingUrl) : '');
+  const activePreviewUrl = pendingObjectUrl || existingResolvedUrl;
   const activeDuration = draft.pendingFile
     ? draft.pendingDurationSec
     : !draft.removeExisting
     ? existingDurationSec
     : 0;
+  const hasSavedIndicator =
+    !draft.pendingFile && !draft.removeExisting && Boolean(existingVoiceNoteId || sanitizeExternalUrl(existingUrl));
 
   const togglePreview = () => {
     const el = previewAudioRef.current;
@@ -201,19 +305,19 @@ export function VoiceNoteComposer({
   };
 
   return (
-    <div className="pt-5 border-t border-[#FFADC9] space-y-4">
-      <div>
-        <p className="text-sm font-medium text-[#4A0D25] flex items-center gap-2">
-          <Mic className="w-4 h-4 text-[#F51B6E]" />
-          Voice Note Version <span className="text-xs font-normal text-[#AD3865]">(optional)</span>
-        </p>
-        <p className="text-xs text-[#AD3865] mt-0.5">
-          Record directly or upload an audio file so recipients can choose between Versi Ketikan and Versi Voicenote.
-        </p>
-      </div>
+    <div className={compact ? 'space-y-3' : 'pt-5 border-t border-[#FFADC9] space-y-4'}>
+      {!compact ? (
+        <div>
+          <p className="text-sm font-medium text-[#4A0D25] flex items-center gap-2">
+            <Mic className="w-4 h-4 text-[#F51B6E]" />
+            {title} <span className="text-xs font-normal text-[#AD3865]">(opsional)</span>
+          </p>
+          <p className="text-xs text-[#AD3865] mt-0.5">{description}</p>
+        </div>
+      ) : null}
 
-      <div className="bg-[#FFE8F1]/80 border border-[#FFADC9] rounded-[2px] p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="bg-[#FFE8F1]/85 border border-[#FFADC9] rounded-[2px] p-4 space-y-3.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           {!recording ? (
             <button
               type="button"
@@ -221,16 +325,16 @@ export function VoiceNoteComposer({
               className="px-4 py-2 text-xs font-medium bg-[#F51B6E] text-white rounded-sm hover:bg-[#D1125C] transition-colors inline-flex items-center gap-1.5"
             >
               <Mic className="w-3.5 h-3.5" />
-              {activePreviewUrl ? 'Record Again' : 'Record Voice Note'}
+              {activePreviewUrl || hasSavedIndicator ? 'Rekam Ulang' : 'Rekam Voice Note'}
             </button>
           ) : (
             <button
               type="button"
               onClick={handleStopRecord}
-              className="px-4 py-2 text-xs font-medium bg-[#C40E4D] text-white rounded-sm hover:bg-[#9E0B3E] transition-colors inline-flex items-center gap-1.5"
+              className="px-4 py-2 text-xs font-medium bg-[#C40E4D] text-white rounded-sm hover:bg-[#9E0B3E] transition-colors inline-flex items-center gap-1.5 animate-pulse"
             >
               <Square className="w-3.5 h-3.5 fill-current" />
-              Stop Recording ({formatTime(recordSeconds)})
+              Stop ({formatAudioTime(recordSeconds)})
             </button>
           )}
 
@@ -252,11 +356,17 @@ export function VoiceNoteComposer({
           </p>
         ) : null}
 
-        {activePreviewUrl ? (
+        {loadingExisting ? (
+          <div className="flex items-center gap-2 text-xs text-[#872249] bg-[#FFFFFF] border border-[#FFADC9] rounded-[2px] px-4 py-3">
+            <Loader2 className="w-3.5 h-3.5 text-[#F51B6E] animate-spin" />
+            Memuat voice note tersimpan...
+          </div>
+        ) : activePreviewUrl ? (
           <div className="flex items-center justify-between gap-3 bg-[#FFFFFF] border border-[#FF8FB8] rounded-[2px] px-4 py-3">
             <audio
               ref={previewAudioRef}
               src={activePreviewUrl}
+              preload="metadata"
               onEnded={() => setPlayingPreview(false)}
               onError={() => setPlayingPreview(false)}
             />
@@ -276,28 +386,40 @@ export function VoiceNoteComposer({
               <div className="min-w-0">
                 <p className="text-xs font-medium text-[#4A0D25] truncate">
                   {draft.pendingFile
-                    ? `Ready to save: ${draft.pendingFile.name}`
-                    : 'Saved voice note'}
+                    ? `Siap disimpan: ${draft.pendingFile.name}`
+                    : 'Voice note tersimpan'}
                 </p>
                 <p className="text-[11px] text-[#AD3865] tabular-nums">
-                  {activeDuration > 0 ? formatTime(activeDuration) : 'Audio attached'}
+                  {activeDuration > 0 ? formatAudioTime(activeDuration) : 'Audio terlampir'}
+                  {draft.pendingFile
+                    ? ` · ${Math.max(1, Math.round(draft.pendingFile.size / 1024))} KB`
+                    : ''}
                 </p>
               </div>
             </div>
 
             <button
               type="button"
-              aria-label="Remove voice note"
+              aria-label="Hapus voice note"
               onClick={handleRemove}
               className="p-1.5 text-[#AD3865] hover:text-[#C40E4D] transition-colors shrink-0"
             >
               <Trash2 className="w-4 h-4" />
             </button>
           </div>
+        ) : hasSavedIndicator ? (
+          <div className="flex items-center justify-between gap-3 bg-[#FFFFFF] border border-[#FF8FB8] rounded-[2px] px-4 py-3 text-xs text-[#872249]">
+            <span>Voice note tersimpan.</span>
+            <button
+              type="button"
+              onClick={handleRemove}
+              className="text-[#C40E4D] hover:underline"
+            >
+              Hapus
+            </button>
+          </div>
         ) : (
-          <p className="text-xs text-[#AD3865]">
-            No voice note attached. If left empty, recipients will only see the written letter.
-          </p>
+          <p className="text-xs text-[#AD3865]">{emptyText}</p>
         )}
       </div>
     </div>

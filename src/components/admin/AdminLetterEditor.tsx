@@ -4,9 +4,11 @@ import {
   Check,
   Copy,
   Eye,
+  FileText,
   Gift,
   Loader2,
   MessageCircle,
+  Mic,
   Music,
   PenLine,
   Trash2,
@@ -21,11 +23,12 @@ import {
   deleteLetter,
   removeVoiceNoteObject,
   updateLetter,
-  uploadVoiceNoteForLetter,
 } from '../../lib/data';
+import { deleteVoiceNoteRecord, saveLetterVoiceNote } from '../../lib/voiceNote';
 import { GiftLetterCard } from '../GiftLetterCard';
 import { LetterPaper } from '../LetterPaper';
 import { RichTextEditor } from '../RichTextEditor';
+import { VoiceNoteCard } from '../VoiceNoteCard';
 import { VoiceNoteComposer, type VoiceNoteDraft } from './VoiceNoteComposer';
 import type {
   GiftType,
@@ -95,6 +98,20 @@ export function AdminLetterEditor({
     removeExisting: false,
   });
   const [uploadPct, setUploadPct] = React.useState(0);
+  const [previewMode, setPreviewMode] = React.useState<'written' | 'voicenote'>('written');
+  const [pendingPreviewUrl, setPendingPreviewUrl] = React.useState('');
+
+  React.useEffect(() => {
+    if (!voiceNoteDraft.pendingFile) {
+      setPendingPreviewUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(voiceNoteDraft.pendingFile);
+    setPendingPreviewUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [voiceNoteDraft.pendingFile]);
 
   const [tab, setTab] = React.useState<'write' | 'preview'>('write');
   const [saving, setSaving] = React.useState(false);
@@ -178,24 +195,36 @@ export function AdminLetterEditor({
       setStatus(targetStatus);
 
       if (editingLetter) {
+        let nextVnId = editingLetter.voiceNoteId || '';
+        let nextVnMime = editingLetter.voiceNoteMimeType || '';
         let nextVnUrl = editingLetter.voiceNoteUrl || '';
         let nextVnPath = editingLetter.voiceNoteStoragePath || '';
         let nextVnDur = editingLetter.voiceNoteDurationSec || 0;
+        const oldVnIdToRemove =
+          (voiceNoteDraft.pendingFile || voiceNoteDraft.removeExisting) && nextVnId
+            ? nextVnId
+            : '';
         const oldPathToRemove =
           (voiceNoteDraft.pendingFile || voiceNoteDraft.removeExisting) && nextVnPath
             ? nextVnPath
             : '';
 
         if (voiceNoteDraft.pendingFile) {
-          const uploaded = await uploadVoiceNoteForLetter(
+          const savedVn = await saveLetterVoiceNote(
             editingLetter.letterId,
             voiceNoteDraft.pendingFile,
+            voiceNoteDraft.pendingDurationSec,
+            targetStatus === 'active',
             setUploadPct
           );
-          nextVnUrl = uploaded.url;
-          nextVnPath = uploaded.storagePath;
-          nextVnDur = voiceNoteDraft.pendingDurationSec;
+          nextVnId = savedVn.voiceNoteId;
+          nextVnMime = savedVn.mimeType;
+          nextVnDur = savedVn.durationSec;
+          nextVnUrl = '';
+          nextVnPath = '';
         } else if (voiceNoteDraft.removeExisting) {
+          nextVnId = '';
+          nextVnMime = '';
           nextVnUrl = '';
           nextVnPath = '';
           nextVnDur = 0;
@@ -203,11 +232,16 @@ export function AdminLetterEditor({
 
         const fullPayload = {
           ...basePayload,
+          voiceNoteId: nextVnId,
+          voiceNoteMimeType: nextVnMime,
           voiceNoteUrl: nextVnUrl,
           voiceNoteStoragePath: nextVnPath,
           voiceNoteDurationSec: nextVnDur,
         };
         await updateLetter(editingLetter.letterId, editingLetter, fullPayload);
+        if (oldVnIdToRemove && oldVnIdToRemove !== nextVnId) {
+          await deleteVoiceNoteRecord(oldVnIdToRemove);
+        }
         if (oldPathToRemove && oldPathToRemove !== nextVnPath) {
           await removeVoiceNoteObject(oldPathToRemove);
         }
@@ -218,22 +252,28 @@ export function AdminLetterEditor({
       } else {
         const created = await createLetter({
           ...basePayload,
+          voiceNoteId: '',
+          voiceNoteMimeType: '',
           voiceNoteUrl: '',
           voiceNoteStoragePath: '',
           voiceNoteDurationSec: 0,
         });
         let finalRecord = created;
         if (voiceNoteDraft.pendingFile) {
-          const uploaded = await uploadVoiceNoteForLetter(
+          const savedVn = await saveLetterVoiceNote(
             created.letterId,
             voiceNoteDraft.pendingFile,
+            voiceNoteDraft.pendingDurationSec,
+            targetStatus === 'active',
             setUploadPct
           );
           const vnPayload = {
             ...basePayload,
-            voiceNoteUrl: uploaded.url,
-            voiceNoteStoragePath: uploaded.storagePath,
-            voiceNoteDurationSec: voiceNoteDraft.pendingDurationSec,
+            voiceNoteId: savedVn.voiceNoteId,
+            voiceNoteMimeType: savedVn.mimeType,
+            voiceNoteUrl: '',
+            voiceNoteStoragePath: '',
+            voiceNoteDurationSec: savedVn.durationSec,
           };
           await updateLetter(created.letterId, created, vnPayload);
           finalRecord = { ...created, ...vnPayload };
@@ -244,9 +284,11 @@ export function AdminLetterEditor({
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('storage/unauthorized') || msg.includes('permission')) {
+      if (msg.includes('2.5 MB') || msg.includes('Voice note') || msg.includes('kosong')) {
+        setErrorMsg(msg);
+      } else if (msg.includes('permission-denied') || msg.includes('Missing or insufficient')) {
         setErrorMsg(
-          'Voice note upload was blocked by Firebase Storage permissions. Ensure Storage is enabled and updated storage.rules are applied.'
+          'Tidak bisa menyimpan voice note karena izin database belum diperbarui. Coba refresh dan simpan ulang.'
         );
       } else {
         setErrorMsg('Could not save this letter. Please check your connection and try again.');
@@ -371,20 +413,98 @@ export function AdminLetterEditor({
       ) : null}
 
       {tab === 'preview' ? (
-        <div className="py-4">
-          <LetterPaper
-            letter={{
-              recipientName: recipientName || 'Recipient Name',
-              senderName: senderName || 'Rieke Devi',
-              letterTitle,
-              greeting,
-              letterContent,
-              closingMessage,
-              createdAt: editingLetter?.createdAt ?? null,
-              publishedAt: editingLetter?.publishedAt ?? null,
-            }}
-            previewMode
-          />
+        <div className="py-4 space-y-6">
+          {Boolean(
+            pendingPreviewUrl ||
+              (!voiceNoteDraft.removeExisting &&
+                (savedNotice?.voiceNoteId ||
+                  editingLetter?.voiceNoteId ||
+                  savedNotice?.voiceNoteUrl ||
+                  editingLetter?.voiceNoteUrl))
+          ) ? (
+            <div className="flex justify-center">
+              <div
+                role="tablist"
+                aria-label="Preview format"
+                className="inline-flex items-center gap-1 p-1 bg-[#FFC4DC] border border-[#FF8FB8] rounded-sm"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={previewMode === 'written'}
+                  onClick={() => setPreviewMode('written')}
+                  className={`px-4 py-2 text-xs font-medium rounded-[2px] inline-flex items-center gap-1.5 transition-colors ${
+                    previewMode === 'written'
+                      ? 'bg-[#FFFFFF] text-[#4A0D25] shadow-sm'
+                      : 'text-[#872249] hover:text-[#4A0D25]'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5 text-[#F51B6E]" />
+                  Versi Ketikan
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={previewMode === 'voicenote'}
+                  onClick={() => setPreviewMode('voicenote')}
+                  className={`px-4 py-2 text-xs font-medium rounded-[2px] inline-flex items-center gap-1.5 transition-colors ${
+                    previewMode === 'voicenote'
+                      ? 'bg-[#F51B6E] text-white shadow-sm'
+                      : 'text-[#872249] hover:text-[#4A0D25]'
+                  }`}
+                >
+                  <Mic className={`w-3.5 h-3.5 ${previewMode === 'voicenote' ? 'text-white' : 'text-[#F51B6E]'}`} />
+                  Versi Voicenote
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {previewMode === 'voicenote' &&
+          Boolean(
+            pendingPreviewUrl ||
+              (!voiceNoteDraft.removeExisting &&
+                (savedNotice?.voiceNoteId ||
+                  editingLetter?.voiceNoteId ||
+                  savedNotice?.voiceNoteUrl ||
+                  editingLetter?.voiceNoteUrl))
+          ) ? (
+            <VoiceNoteCard
+              letter={{
+                recipientName: recipientName || 'Recipient Name',
+                senderName: senderName || 'Rieke Devi',
+                letterTitle,
+                voiceNoteId: savedNotice?.voiceNoteId || editingLetter?.voiceNoteId,
+                voiceNoteMimeType:
+                  savedNotice?.voiceNoteMimeType || editingLetter?.voiceNoteMimeType,
+                voiceNoteUrl: savedNotice?.voiceNoteUrl || editingLetter?.voiceNoteUrl,
+                voiceNoteDurationSec:
+                  savedNotice?.voiceNoteDurationSec || editingLetter?.voiceNoteDurationSec,
+                createdAt: editingLetter?.createdAt ?? null,
+                publishedAt: editingLetter?.publishedAt ?? null,
+              }}
+              previewBlobUrl={pendingPreviewUrl}
+              previewDurationSec={
+                voiceNoteDraft.pendingFile ? voiceNoteDraft.pendingDurationSec : undefined
+              }
+              previewMode
+            />
+          ) : (
+            <LetterPaper
+              letter={{
+                recipientName: recipientName || 'Recipient Name',
+                senderName: senderName || 'Rieke Devi',
+                letterTitle,
+                greeting,
+                letterContent,
+                closingMessage,
+                createdAt: editingLetter?.createdAt ?? null,
+                publishedAt: editingLetter?.publishedAt ?? null,
+              }}
+              previewMode
+            />
+          )}
+
           <GiftLetterCard
             giftEnabled={giftEnabled}
             giftType={giftType}
@@ -660,8 +780,12 @@ export function AdminLetterEditor({
           </div>
 
           <VoiceNoteComposer
-            existingUrl={editingLetter?.voiceNoteUrl}
-            existingDurationSec={editingLetter?.voiceNoteDurationSec}
+            existingVoiceNoteId={savedNotice?.voiceNoteId ?? editingLetter?.voiceNoteId}
+            existingMimeType={savedNotice?.voiceNoteMimeType ?? editingLetter?.voiceNoteMimeType}
+            existingUrl={savedNotice?.voiceNoteUrl ?? editingLetter?.voiceNoteUrl}
+            existingDurationSec={
+              savedNotice?.voiceNoteDurationSec ?? editingLetter?.voiceNoteDurationSec
+            }
             draft={voiceNoteDraft}
             onChange={setVoiceNoteDraft}
           />

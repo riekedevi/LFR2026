@@ -71,6 +71,8 @@
         "giftType": { "type": "string", "enum": ["none", "shopeepay", "dana_kaget", "other"] },
         "giftUrl": { "type": "string", "maxLength": 1000 },
         "giftMessage": { "type": "string", "maxLength": 300 },
+        "voiceNoteId": { "type": "string", "maxLength": 64 },
+        "voiceNoteMimeType": { "type": "string", "maxLength": 80 },
         "voiceNoteUrl": { "type": "string", "maxLength": 2000 },
         "voiceNoteStoragePath": { "type": "string", "maxLength": 500 },
         "voiceNoteDurationSec": { "type": "number" },
@@ -107,7 +109,10 @@
         "recipientName": { "type": "string", "maxLength": 120 },
         "letterTitle": { "type": "string", "maxLength": 180 },
         "displayName": { "type": "string", "maxLength": 80 },
-        "message": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "voiceNoteId": { "type": "string", "maxLength": 64 },
+        "voiceNoteDurationSec": { "type": "number" },
+        "voiceNoteMimeType": { "type": "string", "maxLength": 80 },
         "visibility": { "type": "string", "enum": ["public", "private"] },
         "moderationStatus": { "type": "string", "enum": ["pending", "approved", "rejected", "hidden"] },
         "createdAt": { "type": "string", "format": "date-time" }
@@ -131,11 +136,51 @@
       "properties": {
         "feedbackId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
         "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "message": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "voiceNoteId": { "type": "string", "maxLength": 64 },
+        "voiceNoteDurationSec": { "type": "number" },
+        "voiceNoteMimeType": { "type": "string", "maxLength": 80 },
         "createdAt": { "type": "string", "format": "date-time" },
         "approvedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["feedbackId", "displayName", "message", "createdAt", "approvedAt"]
+    },
+    "VoiceNote": {
+      "title": "VoiceNote",
+      "description": "Metadata for a voice note stored as Firestore binary chunks, isolated by visibility flag.",
+      "type": "object",
+      "properties": {
+        "voiceNoteId": { "type": "string", "minLength": 16, "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "ownerType": { "type": "string", "enum": ["letter", "feedback"] },
+        "refId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "mimeType": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "durationSec": { "type": "number" },
+        "totalChunks": { "type": "integer" },
+        "totalBytes": { "type": "integer" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "voiceNoteId",
+        "ownerType",
+        "refId",
+        "mimeType",
+        "durationSec",
+        "totalChunks",
+        "totalBytes",
+        "isPublic",
+        "createdAt"
+      ]
+    },
+    "VoiceNoteChunk": {
+      "title": "VoiceNoteChunk",
+      "description": "Base64 audio chunk belonging to a VoiceNote document.",
+      "type": "object",
+      "properties": {
+        "index": { "type": "integer" },
+        "data": { "type": "string", "minLength": 1, "maxLength": 500000 }
+      },
+      "required": ["index", "data"]
     },
     "MusicTrack": {
       "title": "MusicTrack",
@@ -191,6 +236,14 @@
     "/publicFeedback/{feedbackId}": {
       "schema": { "$ref": "#/entities/PublicFeedback" },
       "description": "Approved public testimonials shown on Words Left Behind."
+    },
+    "/voiceNotes/{voiceNoteId}": {
+      "schema": { "$ref": "#/entities/VoiceNote" },
+      "description": "Voice note metadata for letters and recipient feedback."
+    },
+    "/voiceNotes/{voiceNoteId}/chunks/{chunkIndex}": {
+      "schema": { "$ref": "#/entities/VoiceNoteChunk" },
+      "description": "Chunked base64 audio payloads for voice notes."
     },
     "/music/{musicId}": {
       "schema": { "$ref": "#/entities/MusicTrack" },

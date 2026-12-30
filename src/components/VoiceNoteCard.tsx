@@ -8,6 +8,7 @@ import {
   formatEditorialDate,
 } from '../lib/constants';
 import { sanitizeExternalUrl } from '../lib/crypto';
+import { formatAudioTime, loadVoiceNoteBlobUrl } from '../lib/voiceNote';
 import type { LetterRecord } from '../types';
 
 interface VoiceNoteCardProps {
@@ -16,40 +17,107 @@ interface VoiceNoteCardProps {
     | 'recipientName'
     | 'senderName'
     | 'letterTitle'
+    | 'voiceNoteId'
+    | 'voiceNoteMimeType'
     | 'voiceNoteUrl'
     | 'voiceNoteDurationSec'
     | 'publishedAt'
     | 'createdAt'
   >;
+  previewBlobUrl?: string;
+  previewDurationSec?: number;
   previewMode?: boolean;
 }
 
-function formatTime(sec: number): string {
-  if (!Number.isFinite(sec) || sec < 0) return '0:00';
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${s.toString().padStart(2, '0')}`;
-}
-
-export function VoiceNoteCard({ letter, previewMode = false }: VoiceNoteCardProps) {
+export function VoiceNoteCard({
+  letter,
+  previewBlobUrl = '',
+  previewDurationSec,
+  previewMode = false,
+}: VoiceNoteCardProps) {
   const audioRef = React.useRef<HTMLAudioElement>(null);
+  const [resolvedUrl, setResolvedUrl] = React.useState<string>('');
+  const [loadingSource, setLoadingSource] = React.useState(false);
   const [isPlaying, setIsPlaying] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState('');
   const [currentTime, setCurrentTime] = React.useState(0);
-  const [duration, setDuration] = React.useState(letter.voiceNoteDurationSec || 0);
+  const [duration, setDuration] = React.useState(
+    previewDurationSec ?? letter.voiceNoteDurationSec ?? 0
+  );
   const [playbackRate, setPlaybackRate] = React.useState<1 | 1.25 | 1.5>(1);
   const [muted, setMuted] = React.useState(false);
 
-  const safeUrl = sanitizeExternalUrl(letter.voiceNoteUrl);
-  if (!safeUrl) return null;
+  const safeExternalUrl = sanitizeExternalUrl(letter.voiceNoteUrl);
+  const vnId = letter.voiceNoteId || '';
+
+  React.useEffect(() => {
+    let active = true;
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setErrorMsg('');
+    setDuration(previewDurationSec ?? letter.voiceNoteDurationSec ?? 0);
+
+    if (previewBlobUrl) {
+      setResolvedUrl(previewBlobUrl);
+      setLoadingSource(false);
+      return;
+    }
+
+    if (vnId) {
+      setLoadingSource(true);
+      void loadVoiceNoteBlobUrl(vnId, letter.voiceNoteMimeType, letter.voiceNoteDurationSec).then(
+        (loaded) => {
+          if (!active) return;
+          setLoadingSource(false);
+          if (loaded) {
+            setResolvedUrl(loaded.url);
+            if (loaded.durationSec > 0) setDuration(loaded.durationSec);
+          } else if (safeExternalUrl) {
+            setResolvedUrl(safeExternalUrl);
+          } else {
+            setErrorMsg('Voice note tidak dapat dimuat saat ini. Coba muat ulang halaman.');
+          }
+        }
+      );
+      return () => {
+        active = false;
+      };
+    }
+
+    setResolvedUrl(safeExternalUrl);
+    setLoadingSource(false);
+    return () => {
+      active = false;
+    };
+  }, [previewBlobUrl, previewDurationSec, vnId, letter.voiceNoteMimeType, letter.voiceNoteDurationSec, safeExternalUrl]);
+
+  if (!previewBlobUrl && !vnId && !safeExternalUrl) return null;
 
   const dateLabel = formatEditorialDate(letter.publishedAt ?? letter.createdAt ?? new Date());
-  const maxDuration = duration > 0 ? duration : letter.voiceNoteDurationSec || 1;
+  const fallbackDur = previewDurationSec ?? letter.voiceNoteDurationSec ?? 0;
+  const maxDuration = Number.isFinite(duration) && duration > 0 ? duration : fallbackDur > 0 ? fallbackDur : 1;
 
   const handleTogglePlay = async () => {
     const el = audioRef.current;
-    if (!el) return;
+    if (!el || !resolvedUrl) {
+      if (vnId && !resolvedUrl) {
+        setLoadingSource(true);
+        const loaded = await loadVoiceNoteBlobUrl(
+          vnId,
+          letter.voiceNoteMimeType,
+          letter.voiceNoteDurationSec
+        );
+        setLoadingSource(false);
+        if (loaded) {
+          setResolvedUrl(loaded.url);
+          if (loaded.durationSec > 0) setDuration(loaded.durationSec);
+        } else {
+          setErrorMsg('Voice note tidak dapat dimuat.');
+        }
+      }
+      return;
+    }
     if (isPlaying) {
       el.pause();
       setIsPlaying(false);
@@ -61,7 +129,7 @@ export function VoiceNoteCard({ letter, previewMode = false }: VoiceNoteCardProp
       await el.play();
       setIsPlaying(true);
     } catch {
-      setErrorMsg('Voice note could not start. Tap play again to retry.');
+      setErrorMsg('Voice note belum bisa diputar. Tekan play lagi untuk mencoba ulang.');
       setIsPlaying(false);
     } finally {
       setIsLoading(false);
@@ -102,28 +170,30 @@ export function VoiceNoteCard({ letter, previewMode = false }: VoiceNoteCardProp
       }`}
     >
       {/* Never autoplays */}
-      <audio
-        ref={audioRef}
-        src={safeUrl}
-        preload="metadata"
-        autoPlay={false}
-        onWaiting={() => setIsLoading(true)}
-        onCanPlay={() => setIsLoading(false)}
-        onLoadedMetadata={(e) => {
-          const d = e.currentTarget.duration;
-          if (Number.isFinite(d) && d > 0) setDuration(d);
-        }}
-        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-        onEnded={() => {
-          setIsPlaying(false);
-          setCurrentTime(0);
-        }}
-        onError={() => {
-          setIsLoading(false);
-          setIsPlaying(false);
-          setErrorMsg('Voice note audio could not be loaded.');
-        }}
-      />
+      {resolvedUrl ? (
+        <audio
+          ref={audioRef}
+          src={resolvedUrl}
+          preload="metadata"
+          autoPlay={false}
+          onWaiting={() => setIsLoading(true)}
+          onCanPlay={() => setIsLoading(false)}
+          onLoadedMetadata={(e) => {
+            const d = e.currentTarget.duration;
+            if (Number.isFinite(d) && d > 0) setDuration(d);
+          }}
+          onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+          onEnded={() => {
+            setIsPlaying(false);
+            setCurrentTime(0);
+          }}
+          onError={() => {
+            setIsLoading(false);
+            setIsPlaying(false);
+            setErrorMsg('Audio voice note tidak dapat dimuat.');
+          }}
+        />
+      ) : null}
 
       <header className="mb-10 pb-8 border-b border-[#FFADC9]">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#AD3865] mb-6">
@@ -143,16 +213,17 @@ export function VoiceNoteCard({ letter, previewMode = false }: VoiceNoteCardProp
         </p>
       </header>
 
-      {/* Tactile Pink Voice Note Player */}
-      <div className="bg-[#FFD4E5]/70 border border-[#FF8FB8] rounded-[2px] px-6 py-7 sm:px-8 sm:py-8">
+      {/* Tactile Pink Fanta Voice Note Player */}
+      <div className="bg-[#FFD4E5]/75 border border-[#FF8FB8] rounded-[2px] px-6 py-7 sm:px-8 sm:py-8">
         <div className="flex items-center gap-5">
           <button
             type="button"
+            disabled={loadingSource}
             aria-label={isPlaying ? 'Pause voice note' : 'Play voice note'}
-            onClick={handleTogglePlay}
-            className="w-16 h-16 rounded-full bg-[#F51B6E] text-white flex items-center justify-center shrink-0 hover:bg-[#D1125C] active:scale-[0.98] transition-all shadow-[0_12px_26px_-10px_rgba(245,27,110,0.75)]"
+            onClick={() => void handleTogglePlay()}
+            className="w-16 h-16 rounded-full bg-[#F51B6E] text-white flex items-center justify-center shrink-0 hover:bg-[#D1125C] active:scale-[0.98] transition-all shadow-[0_12px_26px_-10px_rgba(245,27,110,0.75)] disabled:opacity-65"
           >
-            {isLoading ? (
+            {loadingSource || isLoading ? (
               <Loader2 className="w-6 h-6 animate-spin" />
             ) : isPlaying ? (
               <Pause className="w-6 h-6" />
@@ -166,7 +237,11 @@ export function VoiceNoteCard({ letter, previewMode = false }: VoiceNoteCardProp
               <div className="flex items-center gap-2 text-sm font-medium text-[#4A0D25] min-w-0">
                 <Mic className="w-4 h-4 text-[#F51B6E] shrink-0" />
                 <span className="truncate">
-                  {isPlaying ? 'Playing voice note...' : 'Voice note for you'}
+                  {loadingSource
+                    ? 'Memuat voice note...'
+                    : isPlaying
+                    ? 'Sedang diputar...'
+                    : 'Voice note untuk kamu'}
                 </span>
               </div>
 
@@ -212,8 +287,8 @@ export function VoiceNoteCard({ letter, previewMode = false }: VoiceNoteCardProp
                 />
               </div>
               <div className="flex items-center justify-between text-[11px] text-[#AD3865] tabular-nums">
-                <span>{formatTime(currentTime)}</span>
-                <span>{formatTime(duration || letter.voiceNoteDurationSec || 0)}</span>
+                <span>{formatAudioTime(currentTime)}</span>
+                <span>{formatAudioTime(duration || fallbackDur || 0)}</span>
               </div>
             </div>
           </div>
