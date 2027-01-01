@@ -39,7 +39,7 @@ export class ErrorBoundary extends React.Component<
         <div className="min-h-screen bg-[#FFE8F1] flex items-center justify-center px-6 py-16">
           <div className="max-w-md w-full bg-[#FFFFFF] border border-[#FFADC9] rounded-sm p-10 text-center">
             <p className="text-xs uppercase tracking-[0.2em] text-[#AD3865] mb-4">
-              Dear 2026 by Rieke
+              Hello 2027, From Rieke
             </p>
             <h1 className="font-serif text-3xl text-[#4A0D25] mb-4">
               A gentle pause

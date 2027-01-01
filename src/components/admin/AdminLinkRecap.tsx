@@ -116,7 +116,7 @@ export function AdminLinkRecap({
 
   const handleCopyFullRecap = async () => {
     const lines = [
-      'Dear 2026 by Rieke — Sent Links Recap',
+      'Hello 2027, From Rieke — Sent Links Recap',
       `Total letters: ${letters.length} | Sent: ${sentCount} | Read: ${readCount} | Total opens: ${totalOpens}`,
       '',
       ...filtered.map((letter, idx) => {

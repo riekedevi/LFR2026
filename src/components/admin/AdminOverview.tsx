@@ -49,7 +49,7 @@ export function AdminOverview({
             Overview
           </h1>
           <p className="text-sm text-[#AD3865] mt-1">
-            A quiet snapshot of your 2026 letter archive.
+            A quiet snapshot of your 2027 letters.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">

@@ -3,9 +3,9 @@ import type { SiteSettings } from '../types';
 export const AUTHORIZED_ADMIN_EMAIL = 'riekedevif@gmail.com';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  projectName: 'Dear 2026 by Rieke',
+  projectName: 'Hello 2027, From Rieke',
   websiteTitle: 'FROM RIEKE, TO YOU.',
-  websiteSubtitle: 'A little letter before 2027 begins.',
+  websiteSubtitle: 'Starting 2027 with a few honest words.',
   adminDisplayName: 'Rieke Devi',
   defaultSenderName: 'Rieke Devi',
   autoApprovePublicFeedback: false,

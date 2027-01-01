@@ -5,6 +5,19 @@ export type GiftType = 'none' | 'shopeepay' | 'dana_kaget' | 'other';
 export type FeedbackVisibility = 'public' | 'private';
 export type ModerationStatus = 'pending' | 'approved' | 'rejected' | 'hidden';
 
+export type FlowerDesignId =
+  | 'none'
+  | 'pink_roses'
+  | 'tulips'
+  | 'sunflowers'
+  | 'cherry_blossom'
+  | 'lavender'
+  | 'peonies'
+  | 'daisies'
+  | 'lilies'
+  | 'baby_breath'
+  | 'hydrangea';
+
 export interface SiteSettings {
   projectName: string;
   websiteTitle: string;
@@ -27,6 +40,7 @@ export interface LetterRecord {
   status: LetterStatus;
   musicEnabled: boolean;
   musicTrackIds: string[];
+  flowerDesign?: FlowerDesignId;
   accessCount: number;
   isSent?: boolean;
   sentAt?: Timestamp | null;

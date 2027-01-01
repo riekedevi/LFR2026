@@ -262,6 +262,7 @@ export function AdminDashboard({
           ) : section === 'letters' ? (
             <AdminLettersList
               letters={letters}
+              brandName={settings.projectName}
               onRefresh={loadAll}
               onCreateNew={handleCreateNew}
               onEdit={handleEditLetter}

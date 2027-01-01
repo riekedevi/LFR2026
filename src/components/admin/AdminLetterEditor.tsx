@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Check,
   Copy,
+  Download,
   Eye,
   FileText,
   Gift,
@@ -24,13 +25,17 @@ import {
   removeVoiceNoteObject,
   updateLetter,
 } from '../../lib/data';
+import { resolveFlowerDesignId } from '../../lib/flowers';
 import { deleteVoiceNoteRecord, saveLetterVoiceNote } from '../../lib/voiceNote';
 import { GiftLetterCard } from '../GiftLetterCard';
+import { LetterDownloadModal } from '../LetterDownloadModal';
 import { LetterPaper } from '../LetterPaper';
 import { RichTextEditor } from '../RichTextEditor';
 import { VoiceNoteCard } from '../VoiceNoteCard';
+import { FlowerDesignPicker } from './FlowerDesignPicker';
 import { VoiceNoteComposer, type VoiceNoteDraft } from './VoiceNoteComposer';
 import type {
+  FlowerDesignId,
   GiftType,
   LetterRecord,
   LetterStatus,
@@ -80,6 +85,9 @@ export function AdminLetterEditor({
   const [musicTrackIds, setMusicTrackIds] = React.useState<string[]>(
     editingLetter?.musicTrackIds || []
   );
+  const [flowerDesign, setFlowerDesign] = React.useState<FlowerDesignId>(
+    resolveFlowerDesignId(editingLetter?.flowerDesign)
+  );
   const [giftEnabled, setGiftEnabled] = React.useState<boolean>(
     editingLetter?.giftEnabled ?? false
   );
@@ -120,6 +128,7 @@ export function AdminLetterEditor({
   const [errorMsg, setErrorMsg] = React.useState('');
   const [savedNotice, setSavedNotice] = React.useState<LetterRecord | null>(null);
   const [copied, setCopied] = React.useState(false);
+  const [downloadOpen, setDownloadOpen] = React.useState(false);
 
   const justSavedIdRef = React.useRef<string | null>(null);
 
@@ -137,6 +146,7 @@ export function AdminLetterEditor({
     setStatus(editingLetter?.status || 'draft');
     setMusicEnabled(editingLetter?.musicEnabled ?? false);
     setMusicTrackIds(editingLetter?.musicTrackIds || []);
+    setFlowerDesign(resolveFlowerDesignId(editingLetter?.flowerDesign));
     setGiftEnabled(editingLetter?.giftEnabled ?? false);
     setGiftType(
       editingLetter?.giftType && editingLetter.giftType !== 'none'
@@ -193,6 +203,7 @@ export function AdminLetterEditor({
         status: targetStatus,
         musicEnabled,
         musicTrackIds,
+        flowerDesign,
         giftEnabled,
         giftType: giftEnabled ? giftType : ('none' as GiftType),
         giftUrl: giftEnabled ? giftUrl.trim() : '',
@@ -528,6 +539,17 @@ export function AdminLetterEditor({
             giftMessage={giftMessage}
             previewMode
           />
+
+          <div className="flex justify-center pt-2">
+            <button
+              type="button"
+              onClick={() => setDownloadOpen(true)}
+              className="px-5 py-2.5 text-xs sm:text-sm font-medium bg-[#FFFFFF] border border-[#FF70A6] text-[#4A0D25] hover:border-[#F51B6E] hover:bg-[#FFD4E5]/60 rounded-sm inline-flex items-center gap-2 transition-colors"
+            >
+              <Download className="w-4 h-4 text-[#F51B6E]" />
+              Download 9:16 (PNG/JPG · 2K/4K)
+            </button>
+          </div>
         </div>
       ) : (
         <div className="bg-[#FFFFFF] border border-[#FFADC9] rounded-[2px] p-6 sm:p-8 space-y-6">
@@ -582,7 +604,7 @@ export function AdminLetterEditor({
                 maxLength={LIMITS.letterTitleMax}
                 value={letterTitle}
                 onChange={(e) => setLetterTitle(e.target.value)}
-                placeholder="A note before 2027 begins"
+                placeholder="Starting 2027 with a few honest words."
                 className="w-full px-3.5 py-2.5 text-sm bg-[#FFE8F1]/60 border border-[#FF8FB8] rounded-[2px] text-[#4A0D25] placeholder:text-[#D17097] focus:outline-none focus:border-[#F51B6E]"
               />
             </div>
@@ -698,6 +720,12 @@ export function AdminLetterEditor({
               )
             ) : null}
           </div>
+
+          <FlowerDesignPicker
+            value={flowerDesign}
+            recipientName={recipientName}
+            onChange={setFlowerDesign}
+          />
 
           {/* Optional Gift Letter Section */}
           <div className="pt-5 border-t border-[#FFADC9] space-y-4">
@@ -892,6 +920,23 @@ export function AdminLetterEditor({
           </div>
         </div>
       )}
+
+      {downloadOpen ? (
+        <LetterDownloadModal
+          letter={{
+            recipientName: recipientName || 'Recipient Name',
+            senderName: senderName || 'Rieke Devi',
+            letterTitle,
+            greeting,
+            letterContent,
+            closingMessage,
+            createdAt: editingLetter?.createdAt ?? null,
+            publishedAt: editingLetter?.publishedAt ?? null,
+          }}
+          brandName={settings.projectName}
+          onClose={() => setDownloadOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

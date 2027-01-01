@@ -9,6 +9,7 @@ import {
 } from '../lib/constants';
 import { sanitizeExternalUrl } from '../lib/crypto';
 import { formatAudioTime, loadVoiceNoteBlobUrl } from '../lib/voiceNote';
+import { LetterEnvelopeLogo } from './LetterSealLogo';
 import type { LetterRecord } from '../types';
 
 interface VoiceNoteCardProps {
@@ -165,10 +166,14 @@ export function VoiceNoteCard({
 
   return (
     <article
-      className={`paper-surface relative w-full max-w-[740px] mx-auto border border-[#FFADC9] rounded-[2px] px-7 py-10 sm:px-14 sm:py-16 shadow-[0_24px_60px_-32px_rgba(245,27,110,0.2)] ${
+      className={`paper-surface relative w-full max-w-[740px] mx-auto border border-[#FFADC9] rounded-[2px] px-7 pt-14 pb-10 sm:px-14 sm:pt-[4.75rem] sm:pb-16 mt-9 shadow-[0_24px_60px_-32px_rgba(245,27,110,0.2)] ${
         previewMode ? '' : 'animate-fade-rise'
       }`}
     >
+      {/* Pink Fanta Envelope Logo straddling the top edge of the stationery */}
+      <div className="absolute -top-[26px] sm:-top-[30px] left-1/2 -translate-x-1/2">
+        <LetterEnvelopeLogo size="md" />
+      </div>
       {/* Never autoplays */}
       {resolvedUrl ? (
         <audio
@@ -197,10 +202,13 @@ export function VoiceNoteCard({
 
       <header className="mb-10 pb-8 border-b border-[#FFADC9]">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#AD3865] mb-6">
-          <span>
-            From {letter.senderName || 'Rieke Devi'}
-            <span className="mx-2" aria-hidden="true">·</span>
-            To {letter.recipientName || 'You'}
+          <span className="inline-flex items-center gap-2">
+            <LetterEnvelopeLogo size="xs" className="!w-7 !h-[18px] !shadow-sm" />
+            <span>
+              From {letter.senderName || 'Rieke Devi'}
+              <span className="mx-2" aria-hidden="true">·</span>
+              To {letter.recipientName || 'You'}
+            </span>
           </span>
           <span className="tabular-nums">{dateLabel}</span>
         </div>
@@ -300,22 +308,26 @@ export function VoiceNoteCard({
       </div>
 
       {/* Exact Immutable Closing Signature */}
-      <footer className="mt-14 pt-8 border-t border-[#FFADC9]">
-        <div className="font-hand text-[#4A0D25] space-y-1">
-          <p className="text-2xl sm:text-[26px] leading-snug text-[#751A3E]">
-            {SIGNATURE_CLOSING}
-          </p>
-          <p className="text-4xl sm:text-[44px] leading-tight pt-1">
-            {SIGNATURE_NAME}
-          </p>
-          <p className="text-xl sm:text-2xl text-[#F51B6E] pt-0.5">
-            {SIGNATURE_POSTSCRIPT}
+      <footer className="mt-14 pt-8 border-t border-[#FFADC9] flex items-end justify-between gap-6">
+        <div>
+          <div className="font-hand text-[#4A0D25] space-y-1">
+            <p className="text-2xl sm:text-[26px] leading-snug text-[#751A3E]">
+              {SIGNATURE_CLOSING}
+            </p>
+            <p className="text-4xl sm:text-[44px] leading-tight pt-1">
+              {SIGNATURE_NAME}
+            </p>
+            <p className="text-xl sm:text-2xl text-[#F51B6E] pt-0.5">
+              {SIGNATURE_POSTSCRIPT}
+            </p>
+          </div>
+
+          <p className="mt-10 font-serif italic text-lg sm:text-xl text-[#872249] tracking-wide">
+            {FAREWELL_LINE}
           </p>
         </div>
 
-        <p className="mt-10 font-serif italic text-lg sm:text-xl text-[#872249] tracking-wide">
-          {FAREWELL_LINE}
-        </p>
+        <LetterEnvelopeLogo size="sm" className="opacity-95 mb-1" />
       </footer>
     </article>
   );

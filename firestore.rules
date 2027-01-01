@@ -109,6 +109,7 @@ service cloud.firestore {
         'status',
         'musicEnabled',
         'musicTrackIds',
+        'flowerDesign',
         'accessCount',
         'isSent',
         'sentAt',
@@ -142,6 +143,7 @@ service cloud.firestore {
       data.musicTrackIds is list &&
       data.musicTrackIds.size() <= 20 &&
       (data.musicTrackIds.size() == 0 || data.musicTrackIds[0] is string) &&
+      (!('flowerDesign' in data) || data.flowerDesign in ['none', 'pink_roses', 'tulips', 'sunflowers', 'cherry_blossom', 'lavender', 'peonies', 'daisies', 'lilies', 'baby_breath', 'hydrangea']) &&
       data.accessCount is int && data.accessCount >= 0 &&
       (!('isSent' in data) || data.isSent is bool) &&
       (!('sentAt' in data) || data.sentAt == null || data.sentAt is timestamp) &&

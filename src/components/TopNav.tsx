@@ -1,5 +1,6 @@
 import React from 'react';
 import { Menu, X } from 'lucide-react';
+import { LetterEnvelopeLogo } from './LetterSealLogo';
 
 interface TopNavProps {
   currentPath: string;
@@ -30,13 +31,14 @@ export function TopNav({
   return (
     <header className="w-full border-b border-[#FFADC9]/90 bg-[#FFE8F1]/95 backdrop-blur-sm sticky top-0 z-40">
       <div className="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Single-line brand wordmark */}
+        {/* Zone 1: Single-line brand wordmark with Pink Fanta envelope logo */}
         <a
           href="/"
           onClick={(e) => handleLink(e, '/')}
-          className="font-serif text-xl sm:text-2xl font-medium tracking-tight text-[#4A0D25] whitespace-nowrap shrink-0 hover:text-[#F51B6E] transition-colors"
+          className="inline-flex items-center gap-2.5 font-serif text-xl sm:text-2xl font-medium tracking-tight text-[#4A0D25] whitespace-nowrap shrink-0 hover:text-[#F51B6E] transition-colors"
         >
-          {brandTitle}
+          <LetterEnvelopeLogo size="xs" />
+          <span>{brandTitle}</span>
         </a>
 
         {/* Zone 2: Clean single-line text links */}

@@ -109,6 +109,134 @@
   animation: softPop 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Flower & Bouquet opening animations */
+@keyframes bouquetRise {
+  0% {
+    opacity: 0;
+    transform: translateY(68px) scale(0.76) rotate(-3deg);
+  }
+  58% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.03) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+.animate-bouquet-rise {
+  animation: bouquetRise 1100ms cubic-bezier(0.18, 0.9, 0.25, 1) both;
+}
+
+@keyframes bouquetSway {
+  0%, 100% {
+    transform: rotate(-1.6deg);
+  }
+  50% {
+    transform: rotate(1.6deg);
+  }
+}
+
+.animate-bouquet-sway {
+  transform-origin: bottom center;
+  animation: bouquetSway 3200ms ease-in-out 950ms infinite;
+}
+
+@keyframes blossomPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.15) rotate(-18deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.1) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.flower-bloom {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blossomPop 780ms cubic-bezier(0.22, 1.12, 0.36, 1) both;
+}
+
+@keyframes wrapUnfold {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.6) translateY(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1) translateY(0);
+  }
+}
+
+.flower-wrap {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: wrapUnfold 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes petalDrift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14vh, 0) rotate(0deg) scale(0.65);
+  }
+  12% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate3d(var(--petal-drift, 32px), 46vh, 0) rotate(185deg) scale(1);
+  }
+  88% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--petal-drift, 32px) * -0.55), 108vh, 0) rotate(360deg) scale(0.8);
+  }
+}
+
+.animate-petal-drift {
+  animation-name: petalDrift;
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: both;
+}
+
+@keyframes sparkleTwinkle {
+  0%, 100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1) rotate(45deg);
+  }
+}
+
+.animate-sparkle {
+  animation: sparkleTwinkle 1800ms ease-in-out infinite;
+}
+
+@keyframes flowerCaption {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-flower-caption {
+  animation: flowerCaption 700ms cubic-bezier(0.16, 1, 0.3, 1) 700ms both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -117,9 +245,17 @@
   .envelope-letter-sheet,
   .envelope-seal-wrap,
   .animate-fade-rise,
-  .animate-soft-pop {
+  .animate-soft-pop,
+  .animate-bouquet-rise,
+  .animate-bouquet-sway,
+  .flower-bloom,
+  .flower-wrap,
+  .animate-petal-drift,
+  .animate-sparkle,
+  .animate-flower-caption {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 

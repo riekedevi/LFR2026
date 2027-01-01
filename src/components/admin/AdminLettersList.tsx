@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Check,
   Copy,
+  Download,
   Edit3,
   Eye,
   FileText,
@@ -13,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  DEFAULT_SITE_SETTINGS,
   GIFT_TYPE_LABELS,
   buildLetterShareUrl,
   buildWhatsAppShareUrl,
@@ -20,12 +22,14 @@ import {
   formatShortDate,
 } from '../../lib/constants';
 import { deleteLetter, markLetterSent, setLetterStatus } from '../../lib/data';
+import { LetterDownloadModal } from '../LetterDownloadModal';
 import { LetterPaper } from '../LetterPaper';
 import { VoiceNoteCard } from '../VoiceNoteCard';
 import type { LetterRecord, LetterStatus } from '../../types';
 
 interface AdminLettersListProps {
   letters: LetterRecord[];
+  brandName?: string;
   onRefresh: () => Promise<void>;
   onCreateNew: () => void;
   onEdit: (letter: LetterRecord) => void;
@@ -33,6 +37,7 @@ interface AdminLettersListProps {
 
 export function AdminLettersList({
   letters,
+  brandName = DEFAULT_SITE_SETTINGS.projectName,
   onRefresh,
   onCreateNew,
   onEdit,
@@ -43,6 +48,7 @@ export function AdminLettersList({
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null);
   const [previewLetter, setPreviewLetter] = React.useState<LetterRecord | null>(null);
+  const [downloadLetter, setDownloadLetter] = React.useState<LetterRecord | null>(null);
   const [previewMode, setPreviewMode] = React.useState<'written' | 'voicenote'>('written');
   const [actionError, setActionError] = React.useState('');
 
@@ -369,14 +375,24 @@ export function AdminLettersList({
                 <span className="mx-2" aria-hidden="true">·</span>
                 <span className="capitalize">{previewLetter.status}</span>
               </p>
-              <button
-                type="button"
-                aria-label="Close preview"
-                onClick={() => setPreviewLetter(null)}
-                className="p-1 text-[#872249] hover:text-[#4A0D25]"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setDownloadLetter(previewLetter)}
+                  className="px-3 py-1.5 text-xs font-medium bg-[#F51B6E] text-white rounded-[2px] hover:bg-[#D1125C] inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Download 9:16
+                </button>
+                <button
+                  type="button"
+                  aria-label="Close preview"
+                  onClick={() => setPreviewLetter(null)}
+                  className="p-1 text-[#872249] hover:text-[#4A0D25]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
             {previewLetter.voiceNoteId || previewLetter.voiceNoteUrl ? (
               <div className="flex justify-center mb-4">
@@ -416,6 +432,14 @@ export function AdminLettersList({
             )}
           </div>
         </div>
+      ) : null}
+
+      {downloadLetter ? (
+        <LetterDownloadModal
+          letter={downloadLetter}
+          brandName={brandName}
+          onClose={() => setDownloadLetter(null)}
+        />
       ) : null}
     </div>
   );

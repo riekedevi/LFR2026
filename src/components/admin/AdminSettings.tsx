@@ -49,9 +49,9 @@ export function AdminSettings({
     setErrorMsg('');
     try {
       const next = {
-        projectName: projectName.trim() || 'Dear 2026 by Rieke',
+        projectName: projectName.trim() || 'Hello 2027, From Rieke',
         websiteTitle: websiteTitle.trim() || 'FROM RIEKE, TO YOU.',
-        websiteSubtitle: websiteSubtitle.trim() || 'A little letter before 2027 begins.',
+        websiteSubtitle: websiteSubtitle.trim() || 'Starting 2027 with a few honest words.',
         adminDisplayName: adminDisplayName.trim() || 'Rieke Devi',
         defaultSenderName: defaultSenderName.trim() || 'Rieke Devi',
         autoApprovePublicFeedback: false,

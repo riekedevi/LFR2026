@@ -48,7 +48,7 @@ export function EnvelopeHero({
 
       <div className="relative z-10 w-full max-w-2xl mx-auto text-center">
         <p className="text-[11px] sm:text-xs uppercase tracking-[0.24em] text-[#AD3865] mb-4">
-          Dear 2026 by Rieke
+          Hello 2027, From Rieke
         </p>
 
         <h1 className="font-serif text-[clamp(2.25rem,5vw,3.85rem)] font-medium leading-[1.08] tracking-[-0.01em] text-[#4A0D25] mb-4 [text-wrap:balance]">

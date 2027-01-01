@@ -60,7 +60,7 @@ export function LandingPage({ settings, onNavigate }: LandingPageProps) {
               Every letter has its own link
             </h2>
             <p className="text-sm leading-relaxed text-[#872249] mb-7">
-              This is a private digital archive of year-end letters from {settings.defaultSenderName}.
+              This is a private collection of personal letters for a new beginning from {settings.defaultSenderName}.
               Open the personal link Rieke sent you, or paste it below.
             </p>
 
@@ -111,7 +111,7 @@ export function LandingPage({ settings, onNavigate }: LandingPageProps) {
           {settings.projectName}
         </p>
         <p className="text-xs text-[#AD3865] mt-2">
-          A personal year-end letter archive by {settings.defaultSenderName}.
+          A personal letter for a new beginning by {settings.defaultSenderName}.
         </p>
       </footer>
     </main>

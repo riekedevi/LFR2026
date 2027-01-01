@@ -62,6 +62,22 @@
         "status": { "type": "string", "enum": ["active", "disabled", "draft"] },
         "musicEnabled": { "type": "boolean" },
         "musicTrackIds": { "type": "array" },
+        "flowerDesign": {
+          "type": "string",
+          "enum": [
+            "none",
+            "pink_roses",
+            "tulips",
+            "sunflowers",
+            "cherry_blossom",
+            "lavender",
+            "peonies",
+            "daisies",
+            "lilies",
+            "baby_breath",
+            "hydrangea"
+          ]
+        },
         "accessCount": { "type": "integer" },
         "isSent": { "type": "boolean" },
         "sentAt": { "type": "string", "format": "date-time" },

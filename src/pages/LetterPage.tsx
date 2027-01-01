@@ -1,8 +1,10 @@
 import React from 'react';
-import { FileText, Loader2, Mic } from 'lucide-react';
+import { Download, FileText, Flower2, Loader2, Mic } from 'lucide-react';
 import { EnvelopeHero } from '../components/EnvelopeHero';
 import { FeedbackSection } from '../components/FeedbackSection';
+import { FlowerOpeningAnimation } from '../components/FlowerOpeningAnimation';
 import { GiftLetterCard } from '../components/GiftLetterCard';
+import { LetterDownloadModal } from '../components/LetterDownloadModal';
 import { LetterPaper } from '../components/LetterPaper';
 import { MusicPlayer } from '../components/MusicPlayer';
 import { VoiceNoteCard } from '../components/VoiceNoteCard';
@@ -11,6 +13,7 @@ import {
   incrementLetterAccessCount,
   listActiveMusicTracksByIds,
 } from '../lib/data';
+import { resolveFlowerDesignId } from '../lib/flowers';
 import { formatAudioTime } from '../lib/voiceNote';
 import type { LetterRecord, MusicTrackRecord, SiteSettings } from '../types';
 
@@ -28,12 +31,15 @@ export function LetterPage({ token, settings, onNavigate }: LetterPageProps) {
   const [tracks, setTracks] = React.useState<MusicTrackRecord[]>([]);
   const [errorMsg, setErrorMsg] = React.useState('');
   const [envelopeOpened, setEnvelopeOpened] = React.useState(false);
+  const [showFlowerAnim, setShowFlowerAnim] = React.useState(false);
   const [letterMode, setLetterMode] = React.useState<'written' | 'voicenote'>('written');
+  const [downloadOpen, setDownloadOpen] = React.useState(false);
 
   React.useEffect(() => {
     let active = true;
     setStatus('loading');
     setEnvelopeOpened(false);
+    setShowFlowerAnim(false);
     setTracks([]);
 
     (async () => {
@@ -70,6 +76,10 @@ export function LetterPage({ token, settings, onNavigate }: LetterPageProps) {
 
   const handleOpenEnvelope = () => {
     setEnvelopeOpened(true);
+    const activeFlower = resolveFlowerDesignId(letter?.flowerDesign);
+    if (activeFlower !== 'none') {
+      setShowFlowerAnim(true);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (letter) {
       void incrementLetterAccessCount(letter);
@@ -233,6 +243,18 @@ export function LetterPage({ token, settings, onNavigate }: LetterPageProps) {
         <LetterPaper letter={letter} />
       )}
 
+      {/* Save / Download Letter as 9:16 Image (2K / 4K, PNG / JPG) */}
+      <div className="w-full max-w-[740px] mx-auto mt-6 flex justify-center">
+        <button
+          type="button"
+          onClick={() => setDownloadOpen(true)}
+          className="px-5 py-2.5 text-xs sm:text-sm font-medium bg-[#FFFFFF] border border-[#FF70A6] text-[#4A0D25] hover:border-[#F51B6E] hover:bg-[#FFD4E5]/60 rounded-sm inline-flex items-center gap-2 transition-colors shadow-[0_8px_24px_-16px_rgba(245,27,110,0.4)]"
+        >
+          <Download className="w-4 h-4 text-[#F51B6E]" />
+          Download Surat (9:16 PNG/JPG · 2K/4K)
+        </button>
+      </div>
+
       <GiftLetterCard
         giftEnabled={letter.giftEnabled}
         giftType={letter.giftType}
@@ -247,6 +269,23 @@ export function LetterPage({ token, settings, onNavigate }: LetterPageProps) {
         onViewWordsLeftBehind={() => onNavigate('/words')}
       />
 
+      {downloadOpen ? (
+        <LetterDownloadModal
+          letter={letter}
+          brandName={settings.projectName}
+          onClose={() => setDownloadOpen(false)}
+        />
+      ) : null}
+
+      {showFlowerAnim && resolveFlowerDesignId(letter.flowerDesign) !== 'none' ? (
+        <FlowerOpeningAnimation
+          design={resolveFlowerDesignId(letter.flowerDesign)}
+          recipientName={letter.recipientName}
+          onComplete={() => setShowFlowerAnim(false)}
+          durationMs={3400}
+        />
+      ) : null}
+
       <footer className="border-t border-[#FFADC9] py-8 px-5 text-center">
         <button
           type="button"
@@ -255,6 +294,19 @@ export function LetterPage({ token, settings, onNavigate }: LetterPageProps) {
         >
           Refold envelope
         </button>
+        {resolveFlowerDesignId(letter.flowerDesign) !== 'none' ? (
+          <>
+            <span className="mx-3 text-[#FF70A6]" aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => setShowFlowerAnim(true)}
+              className="text-xs text-[#AD3865] hover:text-[#4A0D25] transition-colors inline-flex items-center gap-1"
+            >
+              <Flower2 className="w-3.5 h-3.5 text-[#F51B6E]" />
+              Lihat bunga lagi
+            </button>
+          </>
+        ) : null}
         <span className="mx-3 text-[#FF70A6]" aria-hidden="true">·</span>
         <button
           type="button"

@@ -44,6 +44,7 @@ import {
 import type {
   FeedbackRecord,
   FeedbackVisibility,
+  FlowerDesignId,
   GiftType,
   LetterRecord,
   LetterStatus,
@@ -60,10 +61,20 @@ export async function fetchSiteSettings(): Promise<SiteSettings> {
     const snap = await getDoc(SETTINGS_DOC);
     if (!snap.exists()) return DEFAULT_SITE_SETTINGS;
     const data = snap.data() as Partial<SiteSettings>;
+    const rawName = (data.projectName || '').trim();
+    const resolvedProjectName =
+      !rawName || rawName === 'Dear 2026 by Rieke'
+        ? DEFAULT_SITE_SETTINGS.projectName
+        : rawName;
+    const rawSubtitle = (data.websiteSubtitle || '').trim();
+    const resolvedWebsiteSubtitle =
+      !rawSubtitle || rawSubtitle === 'A little letter before 2027 begins.'
+        ? DEFAULT_SITE_SETTINGS.websiteSubtitle
+        : rawSubtitle;
     return {
-      projectName: data.projectName || DEFAULT_SITE_SETTINGS.projectName,
+      projectName: resolvedProjectName,
       websiteTitle: data.websiteTitle || DEFAULT_SITE_SETTINGS.websiteTitle,
-      websiteSubtitle: data.websiteSubtitle || DEFAULT_SITE_SETTINGS.websiteSubtitle,
+      websiteSubtitle: resolvedWebsiteSubtitle,
       adminDisplayName: data.adminDisplayName || DEFAULT_SITE_SETTINGS.adminDisplayName,
       defaultSenderName: data.defaultSenderName || DEFAULT_SITE_SETTINGS.defaultSenderName,
       autoApprovePublicFeedback: Boolean(data.autoApprovePublicFeedback),
@@ -200,6 +211,7 @@ export interface LetterDraftInput {
   status: LetterStatus;
   musicEnabled: boolean;
   musicTrackIds: string[];
+  flowerDesign?: FlowerDesignId;
   giftEnabled: boolean;
   giftType: GiftType;
   giftUrl: string;
@@ -252,6 +264,7 @@ export async function createLetter(input: LetterDraftInput): Promise<LetterRecor
     status: input.status,
     musicEnabled: Boolean(input.musicEnabled),
     musicTrackIds: cleanTrackIds,
+    flowerDesign: input.flowerDesign || 'pink_roses',
     ...gift,
     voiceNoteId: input.voiceNoteId || '',
     voiceNoteMimeType: input.voiceNoteId ? (input.voiceNoteMimeType || 'audio/webm').slice(0, 80) : '',
@@ -306,6 +319,7 @@ export async function updateLetter(
     status: input.status,
     musicEnabled: Boolean(input.musicEnabled),
     musicTrackIds: cleanTrackIds,
+    ...(input.flowerDesign !== undefined ? { flowerDesign: input.flowerDesign } : {}),
     ...gift,
     ...(input.voiceNoteId !== undefined
       ? {
